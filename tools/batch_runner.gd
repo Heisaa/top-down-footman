@@ -37,10 +37,17 @@ func _run_worker(args: Dictionary) -> void:
 	var index := Cli.i(args, "index", 0)
 	var keep_logs := Cli.b(args, "keep-logs")
 	var rows: Array = []
+	var t_start := Time.get_ticks_msec()
 	for k in range(from, to):
 		var seed := seed_base + k
 		cfg.log_events = true
 		var res := MatchRunner.run(cfg, seed, Cli.git_sha())
+		# A batch that writes nothing until it finishes is opaque for hours. One
+		# small file per worker per match is enough to answer "how long left".
+		_write_json("%s/progress_%d.json" % [out, index], {
+			"index": index, "done": k - from + 1, "total": to - from,
+			"elapsed_s": float(Time.get_ticks_msec() - t_start) / 1000.0,
+		})
 		var row := {"seed": seed, "score": [res.score.x, res.score.y], "ticks": res.ticks}
 		for id in res.metrics.keys():
 			row[id] = res.metrics[id]
@@ -56,7 +63,11 @@ func _run_parent(args: Dictionary) -> void:
 	var matches := Cli.i(args, "matches", int(TIERS.get(tier, 30)))
 	var seed_base := Cli.i(args, "seed-base", 1000)
 	var out := Cli.s(args, "out", "runs/%s-%d" % [tier, seed_base])
-	var workers := Cli.i(args, "workers", maxi(1, OS.get_processor_count() - 2))
+	var cpus := Cli.effective_cpus()
+	var workers := Cli.i(args, "workers", cpus)
+	if workers > cpus:
+		print("note: %d workers requested but only %d CPUs are available to this process;\n"
+			+ "      oversubscribing costs CPU time per match, it does not buy throughput." % [workers, cpus])
 	workers = mini(workers, matches)
 	var cfg_path := Cli.s(args, "config")
 	var cfg := Cli.load_config(args)
@@ -94,8 +105,9 @@ func _run_parent(args: Dictionary) -> void:
 			push_error("failed to spawn worker %d" % w)
 		else:
 			pids.append(pid)
-	print("batch: tier=%s matches=%d workers=%d out=%s" % [tier, matches, pids.size(), out])
-	_wait_for(pids)
+	print("batch: tier=%s matches=%d workers=%d (of %d available CPUs) out=%s" % [
+		tier, matches, pids.size(), cpus, out])
+	_wait_for(pids, out, matches)
 
 	var rows := _collect_rows(out)
 	var agg := Metrics.aggregate(rows)
@@ -122,7 +134,8 @@ func _run_parent(args: Dictionary) -> void:
 		_write_json("%s/comparison.json" % out, cmp)
 		print(Comparison.render_text(cmp))
 
-func _wait_for(pids: Array[int]) -> void:
+func _wait_for(pids: Array[int], out: String, matches: int) -> void:
+	var last_report := 0
 	while true:
 		var alive := 0
 		for pid in pids:
@@ -130,7 +143,27 @@ func _wait_for(pids: Array[int]) -> void:
 				alive += 1
 		if alive == 0:
 			return
-		OS.delay_msec(250)
+		var now := Time.get_ticks_msec()
+		if now - last_report > 30000:
+			last_report = now
+			var done := _progress(out)
+			var rate := float(done) / maxf(float(now) / 60000.0, 0.001)
+			print("  %d/%d matches  (%.1f/min, ~%.0f min left, %d workers alive)" % [
+				done, matches, rate, (float(matches - done) / maxf(rate, 0.01)), alive])
+		OS.delay_msec(500)
+
+func _progress(out: String) -> int:
+	var done := 0
+	var dir := DirAccess.open(ProjectSettings.globalize_path("res://" + out))
+	if dir == null:
+		return 0
+	for f in dir.get_files():
+		if not f.begins_with("progress_"):
+			continue
+		var v: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://%s/%s" % [out, f]))
+		if typeof(v) == TYPE_DICTIONARY:
+			done += int(v["done"])
+	return done
 
 func _collect_rows(out: String) -> Array:
 	var rows: Array = []

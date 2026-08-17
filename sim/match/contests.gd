@@ -24,6 +24,7 @@ static func update(ctx: SimContext) -> void:
 static func _body_challenges(ctx: SimContext) -> void:
 	var s := ctx.world
 	var reach := PlayerState.CAPSULE_RADIUS * 2.0 + 0.12
+	var reach2 := reach * reach
 	var ids := s.active_ids
 	for a in range(ids.size()):
 		var i := ids[a]
@@ -37,9 +38,10 @@ static func _body_challenges(ctx: SimContext) -> void:
 				continue
 			var dx := pj.pos.x - pi.pos.x
 			var dz := pj.pos.z - pi.pos.z
-			var d := sqrt(dx * dx + dz * dz)
-			if d > reach:
+			var d2 := dx * dx + dz * dz
+			if d2 > reach2:
 				continue
+			var d := sqrt(d2)
 			# only contests near the ball are challenges; elsewhere it is jostling
 			var ball_d := minf(
 				Vector3(s.ball.pos.x - pi.pos.x, 0.0, s.ball.pos.z - pi.pos.z).length(),

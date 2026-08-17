@@ -83,6 +83,35 @@ static func _newest_under(dir_path: String) -> int:
 		newest = maxi(newest, _newest_under("%s/%s" % [dir_path, sub]))
 	return newest
 
+## OS.get_processor_count() reports the HOST's cores, not the quota this process
+## is allowed to use. Oversubscribing a cgroup quota does not just fail to help —
+## it makes every worker slower in CPU time as they fight over cache and memory
+## bandwidth. Measured here: 8 workers on a 4-CPU quota cost 116 s of CPU per
+## match against 30 s solo, a 3.8x tax for no extra throughput.
+static func effective_cpus() -> int:
+	var host := OS.get_processor_count()
+	# cgroup v2. sysfs files report a size of zero, so they have to be read line by
+	# line — get_file_as_string() trusts the size and comes back empty.
+	var v2 := _read_line("/sys/fs/cgroup/cpu.max")
+	if not v2.is_empty() and not v2.begins_with("max"):
+		var parts := v2.split(" ")
+		if parts.size() >= 2 and float(parts[1]) > 0.0:
+			return clampi(int(float(parts[0]) / float(parts[1])), 1, host)
+	# cgroup v1
+	var quota := _read_line("/sys/fs/cgroup/cpu/cpu.cfs_quota_us")
+	var period := _read_line("/sys/fs/cgroup/cpu/cpu.cfs_period_us")
+	if not quota.is_empty() and float(quota) > 0.0 and float(period) > 0.0:
+		return clampi(int(float(quota) / float(period)), 1, host)
+	return host
+
+static func _read_line(path: String) -> String:
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return ""
+	var line := f.get_line().strip_edges()
+	f.close()
+	return line
+
 static func load_config(args: Dictionary) -> SimConfig:
 	var path := s(args, "config")
 	var cfg := SimConfig.load_file(path) if not path.is_empty() else SimConfig.new()
