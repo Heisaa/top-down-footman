@@ -1,0 +1,36 @@
+{
+  "rows": [
+    {
+      "aerial_duels_per_match": 0.0,
+      "cards_per_match": 0.0,
+      "conversion": 0.25,
+      "dead_ball_share": 0.224625469898706,
+      "deflection_rate": 0.0612244897959184,
+      "fouls_per_contact": 0.340425531914894,
+      "fouls_per_match": 16.0,
+      "goals_per_match": 1.0,
+      "interceptions_per_match": 39.0,
+      "offsides_per_match": 2.0,
+      "pass_completion": 0.775510204081633,
+      "passes_per_match": 265.0,
+      "passes_per_possession": 3.35443037974684,
+      "possession_seconds": 11.3926160337553,
+      "possessions_per_match": 79.0,
+      "restarts_per_match": 79.0,
+      "save_pct": 0.5,
+      "saves_per_match": 1.0,
+      "score": [
+        1,
+        0
+      ],
+      "seed": 1001,
+      "shots_on_target_pct": 0.5,
+      "shots_per_match": 4.0,
+      "tackles_per_match": 20.0,
+      "ticks": 54001,
+      "touches_per_match": 441.0,
+      "watchdog_firings": 0.0,
+      "xg_per_shot": 0.07625
+    }
+  ]
+}

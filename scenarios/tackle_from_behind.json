@@ -1,0 +1,101 @@
+{
+  "id": "tackle_from_behind",
+  "owner_layer": 4,
+  "trials": 600,
+  "mechanics": {
+    "default": "stub",
+    "real": [
+      "BALL_PHYSICS",
+      "LOCOMOTION",
+      "FIRST_TOUCH",
+      "DRIBBLE",
+      "TACKLE",
+      "FOUL"
+    ]
+  },
+  "ball": {
+    "pos": [
+      55.0,
+      0.11,
+      34.0
+    ],
+    "jitter": [
+      0.5,
+      0,
+      1.0
+    ]
+  },
+  "placements": [
+    {
+      "role": "carrier",
+      "team": 0,
+      "pos": [
+        54.0,
+        0,
+        34.0
+      ],
+      "jitter": [
+        0.4,
+        0,
+        0.8
+      ],
+      "facing_deg": 0,
+      "velocity": [
+        4.5,
+        0,
+        0
+      ],
+      "attributes": {
+        "close_control": 60,
+        "strength": 60,
+        "top_speed": 52
+      }
+    },
+    {
+      "role": "chaser",
+      "team": 1,
+      "pos": [
+        52.6,
+        0,
+        34.3
+      ],
+      "jitter": [
+        0.4,
+        0,
+        0.5
+      ],
+      "facing_deg": 0,
+      "velocity": [
+        7.0,
+        0,
+        0
+      ],
+      "attributes": {
+        "tackling": 60,
+        "aggression": 60,
+        "top_speed": 72
+      }
+    }
+  ],
+  "terminate": [
+    "BALL_OUT",
+    "BALL_STOPPED",
+    {
+      "TICK_LIMIT": 240
+    }
+  ],
+  "outcomes": [
+    "FOUL",
+    "LOST",
+    "RETAINED"
+  ],
+  "bands": {
+    "FOUL": [
+      0.15,
+      0.25
+    ]
+  },
+  "tunables": {
+    "decision.clear_pressure": 2.0
+  }
+}

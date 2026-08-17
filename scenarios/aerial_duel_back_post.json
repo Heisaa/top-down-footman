@@ -1,0 +1,104 @@
+{
+  "id": "aerial_duel_back_post",
+  "owner_layer": 4,
+  "trials": 600,
+  "mechanics": {
+    "default": "stub",
+    "real": [
+      "BALL_PHYSICS",
+      "LOCOMOTION",
+      "HEADER",
+      "AERIAL_DUEL",
+      "FIRST_TOUCH"
+    ]
+  },
+  "ball": {
+    "pos": [
+      96.0,
+      1.6,
+      20.0
+    ],
+    "jitter": [
+      0.5,
+      0,
+      1.0
+    ],
+    "velocity": [
+      2.2,
+      6.9,
+      17.1
+    ]
+  },
+  "placements": [
+    {
+      "role": "attacker",
+      "team": 0,
+      "pos": [
+        98.7,
+        0,
+        40.35
+      ],
+      "jitter": [
+        0.5,
+        0,
+        0.6
+      ],
+      "facing_deg": 250,
+      "attributes": {
+        "heading": 65,
+        "jumping": 65,
+        "strength": 60
+      }
+    },
+    {
+      "role": "defender",
+      "team": 1,
+      "pos": [
+        99.0,
+        0,
+        40.05
+      ],
+      "jitter": [
+        0.5,
+        0,
+        0.6
+      ],
+      "facing_deg": 250,
+      "attributes": {
+        "heading": 65,
+        "jumping": 65,
+        "strength": 62
+      }
+    },
+    {
+      "role": "gk",
+      "team": 1,
+      "pos": [
+        104.0,
+        0,
+        34.0
+      ],
+      "gk": true
+    }
+  ],
+  "terminate": [
+    "GOAL",
+    "BALL_OUT",
+    "GK_HOLDS",
+    "BALL_STOPPED",
+    {
+      "TICK_LIMIT": 360
+    }
+  ],
+  "outcomes": [
+    "WON_ATTACKER",
+    "WON_DEFENDER",
+    "UNRESOLVED"
+  ],
+  "bands": {
+    "WON_ATTACKER": [
+      0.4,
+      0.5
+    ]
+  }
+}

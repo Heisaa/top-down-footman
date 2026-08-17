@@ -1,0 +1,16 @@
+{
+  "id": "pass_30m_ground_unpressured",
+  "owner_layer": 3,
+  "trials": 600,
+  "mechanics": { "default": "stub", "real": ["BALL_PHYSICS", "LOCOMOTION", "KICK", "FIRST_TOUCH"] },
+  "belief_source": true,
+  "ball": { "pos": [40.0, 0.11, 34.0], "jitter": [1.5, 0, 2.5] },
+  "placements": [
+    { "role": "passer", "team": 0, "pos": [39.0, 0, 34.0], "jitter": [1.0, 0, 2.0],
+      "facing_deg": 0, "facing_jitter_deg": 15 },
+    { "role": "receiver", "team": 0, "pos": [69.0, 0, 34.0], "jitter": [1.5, 0, 3.0], "facing_deg": 180 }
+  ],
+  "terminate": [{ "TOUCH_COUNT": 2 }, "BALL_OUT", "BALL_STOPPED", { "TICK_LIMIT": 400 }],
+  "outcomes": ["COMPLETE", "INCOMPLETE"],
+  "bands": { "COMPLETE": [0.85, 0.92] }
+}

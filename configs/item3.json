@@ -1,0 +1,5 @@
+{
+  "_note": "Item 3 pinning: the physical layer real, contest and rules stubbed. Expect predictable bias (3.10) — do not tune it away.",
+  "seed": 1000,
+  "mechanics": { "default": "stub", "real": ["BALL_PHYSICS", "LOCOMOTION", "KICK", "FIRST_TOUCH", "DRIBBLE", "HEADER", "GK_HANDS"] }
+}

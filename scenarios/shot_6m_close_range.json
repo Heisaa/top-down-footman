@@ -1,0 +1,16 @@
+{
+  "id": "shot_6m_close_range",
+  "owner_layer": 3,
+  "trials": 800,
+  "mechanics": { "default": "stub", "real": ["BALL_PHYSICS", "LOCOMOTION", "KICK"] },
+  "belief_source": true,
+  "ball": { "pos": [99.5, 0.11, 34.0], "jitter": [1.0, 0, 2.5] },
+  "placements": [
+    { "role": "shooter", "team": 0, "pos": [98.8, 0, 34.0], "jitter": [0.8, 0, 2.0], "facing_deg": 0,
+      "attributes": { "finishing": 70, "composure": 70 } },
+    { "role": "gk", "team": 1, "pos": [104.0, 0, 34.0], "gk": true }
+  ],
+  "terminate": ["GOAL", "BALL_OUT", "GK_HOLDS", "BALL_STOPPED", { "TICK_LIMIT": 300 }],
+  "outcomes": ["GOAL", "SAVED", "OFF_TARGET", "BLOCKED", "NO_SHOT"],
+  "bands": { "GOAL": [0.40, 0.48], "NO_SHOT": [0.0, 0.03] }
+}

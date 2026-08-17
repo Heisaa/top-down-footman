@@ -1,0 +1,6 @@
+{
+  "_note": "The frozen stub reference of L2 2.9. Everything stubbed except the two mechanics that have no meaningful stub (2.1): ball physics and locomotion.",
+  "seed": 1000,
+  "mechanics": { "default": "stub", "real": ["BALL_PHYSICS", "LOCOMOTION"] },
+  "tunables": {}
+}

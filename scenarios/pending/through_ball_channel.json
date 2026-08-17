@@ -1,0 +1,16 @@
+{
+  "id": "through_ball_channel",
+  "owner_layer": 6,
+  "trials": 800,
+  "mechanics": { "default": "stub", "real": ["BALL_PHYSICS", "LOCOMOTION", "KICK", "FIRST_TOUCH", "OFFSIDE", "OFF_BALL", "ON_BALL_DECISION"] },
+  "ball": { "pos": [70.0, 0.11, 34.0], "jitter": [1.5, 0, 3.0] },
+  "placements": [
+    { "role": "passer", "team": 0, "pos": [69.0, 0, 34.0], "jitter": [1.0, 0, 2.0], "facing_deg": 0 },
+    { "role": "runner", "team": 0, "pos": [78.0, 0, 42.0], "jitter": [1.5, 0, 2.0], "facing_deg": 0, "velocity": [4.0, 0, 0] },
+    { "role": "last_defender", "team": 1, "pos": [80.0, 0, 40.0], "jitter": [1.5, 0, 2.0], "facing_deg": 180 },
+    { "role": "gk", "team": 1, "pos": [102.0, 0, 34.0], "gk": true }
+  ],
+  "terminate": ["GOAL", "BALL_OUT", "GK_HOLDS", "BALL_STOPPED", { "TICK_LIMIT": 420 }],
+  "outcomes": ["COMPLETE", "INCOMPLETE", "OFFSIDE"],
+  "bands": { "COMPLETE": [0.50, 0.62] }
+}

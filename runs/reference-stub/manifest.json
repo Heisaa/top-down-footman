@@ -1,0 +1,12 @@
+{
+  "config": "stub_baseline",
+  "config_hash": "faf930e1",
+  "git_sha": "nogit",
+  "matches": 8,
+  "pinning": "default=stub real=[BALL_PHYSICS, LOCOMOTION]",
+  "requested": 8,
+  "seed_base": 1000,
+  "tier": "smoke",
+  "wall_ms": 233425,
+  "workers": 8
+}

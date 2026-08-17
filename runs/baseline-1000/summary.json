@@ -1,0 +1,160 @@
+{
+  "aggregate": {
+    "aerial_duels_per_match": {
+      "mean": 3.375,
+      "n": 8,
+      "sd": 7.32778469739856,
+      "se": 2.59076312530277
+    },
+    "cards_per_match": {
+      "mean": 1.0,
+      "n": 8,
+      "sd": 1.19522860933439,
+      "se": 0.422577127364258
+    },
+    "conversion": {
+      "mean": 0.357196275946276,
+      "n": 8,
+      "sd": 0.124476852436106,
+      "se": 0.044009213229164
+    },
+    "dead_ball_share": {
+      "mean": 0.234458621136646,
+      "n": 8,
+      "sd": 0.0226564821430167,
+      "se": 0.0080102760805795
+    },
+    "deflection_rate": {
+      "mean": 0.0673886161031252,
+      "n": 8,
+      "sd": 0.0166189200025387,
+      "se": 0.00587567551489594
+    },
+    "fouls_per_contact": {
+      "mean": 0.354108024395126,
+      "n": 8,
+      "sd": 0.0722833344418445,
+      "se": 0.0255560179753017
+    },
+    "fouls_per_match": {
+      "mean": 17.0,
+      "n": 8,
+      "sd": 3.38061701891407,
+      "se": 1.19522860933439
+    },
+    "goals_per_match": {
+      "mean": 3.625,
+      "n": 8,
+      "sd": 1.59798980865694,
+      "se": 0.564974714984156
+    },
+    "interceptions_per_match": {
+      "mean": 37.375,
+      "n": 8,
+      "sd": 5.44944295973713,
+      "se": 1.92666903525971
+    },
+    "offsides_per_match": {
+      "mean": 0.75,
+      "n": 8,
+      "sd": 0.707106781186548,
+      "se": 0.25
+    },
+    "pass_completion": {
+      "mean": 0.75583495188901,
+      "n": 8,
+      "sd": 0.0280494770226277,
+      "se": 0.00991698770571816
+    },
+    "passes_per_match": {
+      "mean": 241.25,
+      "n": 8,
+      "sd": 21.1102547863084,
+      "se": 7.46360215598722
+    },
+    "passes_per_possession": {
+      "mean": 2.66828319564358,
+      "n": 8,
+      "sd": 0.339508625369037,
+      "se": 0.120034425634884
+    },
+    "possession_seconds": {
+      "mean": 9.95384700406251,
+      "n": 8,
+      "sd": 0.879995205621042,
+      "se": 0.311125288653145
+    },
+    "possessions_per_match": {
+      "mean": 91.0,
+      "n": 8,
+      "sd": 7.5213980463361,
+      "se": 2.65921578128375
+    },
+    "restarts_per_match": {
+      "mean": 78.0,
+      "n": 8,
+      "sd": 4.0,
+      "se": 1.41421356237309
+    },
+    "save_pct": {
+      "mean": 0.438343253968254,
+      "n": 8,
+      "sd": 0.14814461240348,
+      "se": 0.0523770300133768
+    },
+    "saves_per_match": {
+      "mean": 2.75,
+      "n": 8,
+      "sd": 1.38873014965883,
+      "se": 0.490990253030983
+    },
+    "shots_on_target_pct": {
+      "mean": 0.63258547008547,
+      "n": 8,
+      "sd": 0.136104695060657,
+      "se": 0.0481202764143589
+    },
+    "shots_per_match": {
+      "mean": 10.125,
+      "n": 8,
+      "sd": 3.35676289643119,
+      "se": 1.18679490345095
+    },
+    "tackles_per_match": {
+      "mean": 21.5,
+      "n": 8,
+      "sd": 2.8784916685157,
+      "se": 1.01770048919821
+    },
+    "touches_per_match": {
+      "mean": 399.375,
+      "n": 8,
+      "sd": 41.3933655829737,
+      "se": 14.6347647499273
+    },
+    "watchdog_firings": {
+      "mean": 0.125,
+      "n": 8,
+      "sd": 0.353553390593274,
+      "se": 0.125
+    },
+    "xg_per_shot": {
+      "mean": 0.0924525564713064,
+      "n": 8,
+      "sd": 0.0227548759643347,
+      "se": 0.00804506354971994
+    }
+  },
+  "manifest": {
+    "config": "baseline",
+    "config_hash": "84ed20bd",
+    "git_sha": "nogit",
+    "matches": 8,
+    "pinning": "default=real real=[BALL_PHYSICS, LOCOMOTION, KICK, FIRST_TOUCH, DRIBBLE, HEADER, GK_HANDS, INTERCEPTION, TACKLE, SHIELD, GROUND_DUEL, AERIAL_DUEL, LOOSE_BALL, OFFSIDE, FOUL, RESTART]",
+    "requested": 8,
+    "seed_base": 1000,
+    "tier": "smoke",
+    "wall_ms": 258710,
+    "workers": 8
+  }
+}

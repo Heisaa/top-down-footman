@@ -1,0 +1,18 @@
+{
+  "id": "first_touch_under_pressure",
+  "owner_layer": 3,
+  "trials": 600,
+  "mechanics": { "default": "stub", "real": ["BALL_PHYSICS", "LOCOMOTION", "KICK", "FIRST_TOUCH", "TACKLE"] },
+  "belief_source": true,
+  "ball": { "pos": [45.0, 0.11, 34.0], "jitter": [1.0, 0, 2.0] },
+  "placements": [
+    { "role": "passer", "team": 0, "pos": [44.0, 0, 34.0], "jitter": [0.8, 0, 1.5], "facing_deg": 0 },
+    { "role": "receiver", "team": 0, "pos": [69.0, 0, 34.0], "jitter": [1.5, 0, 2.5], "facing_deg": 180,
+      "attributes": { "first_touch": 60, "close_control": 60 } },
+    { "role": "marker", "team": 1, "pos": [72.0, 0, 34.5], "jitter": [1.0, 0, 1.5], "facing_deg": 180,
+      "attributes": { "marking": 65, "tackling": 60, "aggression": 55 } }
+  ],
+  "terminate": ["BALL_OUT", "BALL_STOPPED", { "TOUCH_COUNT": 4 }, { "TICK_LIMIT": 400 }],
+  "outcomes": ["RETAINED", "LOST"],
+  "bands": { "RETAINED": [0.70, 0.80] }
+}

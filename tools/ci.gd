@@ -1,0 +1,220 @@
+extends SceneTree
+
+## Everything that runs on every commit.
+##
+##   godot --headless --script tools/ci.gd -- [--quick]
+##
+## 1. determinism lint (INVARIANT 2/3): no global RNG, no wall clock, no ball
+##    position written outside sim/mechanics/ball/
+## 2. attribute registry (INVARIANT 12), both directions
+## 3. mechanic registry: every mechanic has the files it claims
+## 4. scenario specs validate
+## 5. a full ALL-STUB match, every commit, for the life of the project (2.10 4b) —
+##    an unexercised stub rots, and then layer isolation quietly stops working
+## 6. replay determinism: same seed twice, byte-identical (2.10 6)
+## 7. the perf number, so a regression is attributable to a commit (1.10)
+
+var failures: Array[String] = []
+var warnings: Array[String] = []
+
+func _initialize() -> void:
+	var args := Cli.parse(OS.get_cmdline_user_args())
+	var quick := Cli.b(args, "quick")
+	_lint_determinism()
+	_check_attributes()
+	_check_mechanics()
+	_check_scenarios()
+	if not quick:
+		_all_stub_match()
+		_replay_determinism()
+		_perf()
+	print("")
+	for w in warnings:
+		print("WARN  %s" % w)
+	for f in failures:
+		print("FAIL  %s" % f)
+	if failures.is_empty():
+		print("CI OK (%d warnings)" % warnings.size())
+	quit(1 if not failures.is_empty() else 0)
+
+# --- 1. determinism lint -----------------------------------------------------
+
+func _lint_determinism() -> void:
+	var banned := {
+		"randf(": "use RngBank.stream(...)",
+		"randi(": "use RngBank.stream(...)",
+		"randf_range(": "use RngBank.stream(...)",
+		"randi_range(": "use RngBank.stream(...)",
+		"randfn(": "use RngBank.stream(...)",
+		"Time.": "no wall clock inside sim/",
+		"OS.": "no OS access inside sim/",
+		"Engine.": "no engine state inside sim/",
+		"get_process_delta_time": "no engine delta inside sim/",
+		"_physics_process": "sim/ is driven by TickDriver, not by the engine",
+	}
+	for path in _gd_files("sim"):
+		var text := FileAccess.get_file_as_string(path)
+		var lines := text.split("\n")
+		for i in range(lines.size()):
+			var line: String = lines[i]
+			var code := line.split("#")[0]
+			if code.strip_edges().begins_with("##"):
+				continue
+			for bad in banned.keys():
+				if code.contains(bad):
+					# RandomNumberGenerator methods reached through a stream are fine
+					if bad.begins_with("rand") and (code.contains("r.rand") or code.contains("rng.")
+							or code.contains("_streams[") or code.contains("stream(")):
+						continue
+					failures.append("%s:%d banned in sim/: %s (%s)" % [path, i + 1, bad, banned[bad]])
+			# INVARIANT 1: ball position is written only inside sim/mechanics/ball/
+			if code.contains("ball.pos =") or code.contains("ball.pos=") or code.contains("b.pos ="):
+				if not path.begins_with("res://sim/mechanics/ball/"):
+					failures.append("%s:%d writes ball position outside sim/mechanics/ball/ (INVARIANT 1)" % [path, i + 1])
+			# INVARIANT 1: no owner field on the ball
+			for owner_field in ["ball.owner", "ball.carrier", "possessed_by"]:
+				if code.contains(owner_field):
+					failures.append("%s:%d ball ownership field (INVARIANT 1): %s" % [path, i + 1, owner_field])
+			# INVARIANT 11: the view never writes to the sim, and sim/ never even
+			# knows the view exists
+			for view_ref in ["view/", "MatchView", "BroadcastCamera", "MatchHud", "Camera3D",
+					"MeshInstance3D", "get_viewport"]:
+				if code.contains(view_ref):
+					failures.append("%s:%d sim/ references presentation code (INVARIANT 11): %s" % [
+						path, i + 1, view_ref])
+			# INVARIANT 4: the display clock never appears in sim/
+			if code.contains("7.5") and not path.ends_with("sim_config.gd") and not path.ends_with("world_state.gd"):
+				warnings.append("%s:%d literal 7.5 inside sim/ — is the display clock leaking? (INVARIANT 4)" % [path, i + 1])
+
+# --- 2. attribute registry ---------------------------------------------------
+
+func _check_attributes() -> void:
+	# every attribute has at least one declared consumer
+	for a in range(Attributes.COUNT):
+		if not Attributes.CONSUMERS.has(a) or (Attributes.CONSUMERS[a] as Array).is_empty():
+			failures.append("attribute %s has no declared consumer (INVARIANT 12)" % Attributes.name_of(a))
+
+	# what each mechanic's source actually reads
+	var reads := {}          # mechanic -> {attr: true}
+	for m in range(Mechanics.COUNT):
+		var dir := "res://sim/mechanics/%s" % Mechanics.dir_of(m)
+		if not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(dir)):
+			dir = "res://sim/rules"
+		for path in _gd_files(dir.replace("res://", "")):
+			if dir.ends_with("rules") and not path.get_file().begins_with(Mechanics.dir_of(m)):
+				continue
+			var text := FileAccess.get_file_as_string(path)
+			for a in range(Attributes.COUNT):
+				var token := "A.%s" % Attributes.NAMES[a].to_upper()
+				if text.contains(token):
+					if not reads.has(m):
+						reads[m] = {}
+					reads[m][a] = true
+
+	# direction 1: everything read is declared
+	for m in reads.keys():
+		for a in reads[m].keys():
+			var declared: Array = Attributes.CONSUMERS.get(a, [])
+			if not declared.has(m):
+				failures.append("%s reads %s but is not listed as its consumer (INVARIANT 12)" % [
+					Mechanics.name_of(m), Attributes.name_of(a)])
+
+	# direction 2: everything declared is read — a warning while the owning item is
+	# unbuilt, a failure once it has a real implementation
+	for a in Attributes.CONSUMERS.keys():
+		for m in Attributes.CONSUMERS[a]:
+			var mi := int(m)
+			var seen: bool = reads.has(mi) and reads[mi].has(a)
+			if seen:
+				continue
+			if Mechanics.has_real(mi):
+				failures.append("%s is declared as a consumer of %s but never reads it" % [
+					Mechanics.name_of(mi), Attributes.name_of(int(a))])
+			else:
+				warnings.append("%s consumes %s once item %d is built" % [
+					Mechanics.name_of(mi), Attributes.name_of(int(a)), Mechanics.layer_of(mi)])
+
+# --- 3. mechanic registry ----------------------------------------------------
+
+func _check_mechanics() -> void:
+	var pin := MechanicPinning.implemented_real()
+	for e in pin.validate():
+		failures.append("default match pinning invalid: %s" % e)
+	# the prerequisite DAG must be acyclic and self-consistent
+	for m in range(Mechanics.COUNT):
+		for r in Mechanics.requires_of(m):
+			if Mechanics.layer_of(int(r)) > Mechanics.layer_of(m):
+				failures.append("%s requires %s from a later layer" % [
+					Mechanics.name_of(m), Mechanics.name_of(int(r))])
+			if Mechanics.has_real(m) and not Mechanics.has_real(int(r)):
+				failures.append("%s has a real implementation but its prerequisite %s does not" % [
+					Mechanics.name_of(m), Mechanics.name_of(int(r))])
+
+# --- 4. scenarios ------------------------------------------------------------
+
+func _check_scenarios() -> void:
+	var specs := ScenarioSpec.load_all()
+	if specs.is_empty():
+		failures.append("no scenarios found")
+	for s in specs:
+		for e in s.validate():
+			failures.append("scenario: %s" % e)
+		for w in s.warnings:
+			warnings.append("scenario: %s" % w)
+
+# --- 5. all-stub match -------------------------------------------------------
+
+func _all_stub_match() -> void:
+	var cfg := SimConfig.load_file("res://configs/stub_baseline.json")
+	var t0 := Time.get_ticks_msec()
+	var res := MatchRunner.run(cfg, 4242, Cli.git_sha())
+	var ms := Time.get_ticks_msec() - t0
+	print("all-stub match: %s in %d ms" % [res.summary(), ms])
+	if res.ticks < cfg.match_ticks:
+		failures.append("all-stub match ended early at tick %d" % res.ticks)
+	if res.log.count(EventTypes.TOUCH) < 50:
+		failures.append("all-stub match produced almost no touches (%d)" % res.log.count(EventTypes.TOUCH))
+
+# --- 6. replay determinism ---------------------------------------------------
+
+func _replay_determinism() -> void:
+	var cfg := SimConfig.load_file("res://configs/baseline.json")
+	cfg.match_ticks = 4000
+	cfg.half_ticks = 2000
+	var rep := Divergence.compare(cfg, cfg.duplicate_config(), 777, 4000)
+	print("replay determinism: %s" % rep.describe())
+	if rep.diverged:
+		failures.append("same seed, same config diverged at tick %d (%s)" % [rep.tick, rep.field])
+
+# --- 7. perf -----------------------------------------------------------------
+
+func _perf() -> void:
+	var cfg := SimConfig.load_file("res://configs/baseline.json")
+	var ctx := SimContext.make(cfg, 31, "")
+	TeamSetup.build(ctx)
+	ctx.referee.reset(ctx)
+	ctx.world.half = 1
+	ctx.mset.restart.setup(ctx, RestartState.Kind.KICKOFF, 0, Pitch.CENTRE, "kickoff")
+	var ticks := 3000
+	var t0 := Time.get_ticks_usec()
+	for i in range(ticks):
+		TickDriver.step(ctx)
+	var us := Time.get_ticks_usec() - t0
+	var realtime := (float(ticks) / 60.0) / (float(us) / 1e6)
+	print("perf: %.1f us/tick = %.1fx realtime (budget 150x)" % [float(us) / float(ticks), realtime])
+	if realtime < 150.0:
+		warnings.append("perf budget missed: %.1fx realtime against a 150x budget (1.10)" % realtime)
+
+# --- helpers -----------------------------------------------------------------
+
+func _gd_files(dir_path: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	var d := DirAccess.open(ProjectSettings.globalize_path("res://" + dir_path))
+	if d == null:
+		return out
+	for f in d.get_files():
+		if f.ends_with(".gd"):
+			out.append("res://%s/%s" % [dir_path, f])
+	for sub in d.get_directories():
+		out.append_array(_gd_files("%s/%s" % [dir_path, sub]))
+	return out

@@ -1,0 +1,16 @@
+{
+  "id": "loose_ball_scramble",
+  "owner_layer": 4,
+  "trials": 600,
+  "mechanics": { "default": "stub", "real": ["BALL_PHYSICS", "LOCOMOTION", "FIRST_TOUCH", "LOOSE_BALL", "INTERCEPTION"] },
+  "ball": { "pos": [52.5, 0.11, 34.0], "jitter": [2.0, 0, 2.0], "velocity": [3.0, 0, 1.5] },
+  "placements": [
+    { "role": "red_near", "team": 0, "pos": [49.0, 0, 32.0], "jitter": [1.5, 0, 1.5], "facing_deg": 0 },
+    { "role": "red_far", "team": 0, "pos": [45.0, 0, 38.0], "jitter": [2.0, 0, 2.0], "facing_deg": 0 },
+    { "role": "blue_near", "team": 1, "pos": [56.0, 0, 36.0], "jitter": [1.5, 0, 1.5], "facing_deg": 180 },
+    { "role": "blue_far", "team": 1, "pos": [60.0, 0, 30.0], "jitter": [2.0, 0, 2.0], "facing_deg": 180 }
+  ],
+  "terminate": [{ "TOUCH_COUNT": 1 }, "BALL_OUT", { "TICK_LIMIT": 90 }],
+  "outcomes": ["RESOLVED", "UNRESOLVED"],
+  "bands": { "RESOLVED": [0.90, 1.0] }
+}

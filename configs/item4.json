@@ -1,0 +1,5 @@
+{
+  "_note": "Item 4 pinning: physical layer plus contest mechanics; rules still stubbed, so tackles go unpunished and turnovers read high (4.10).",
+  "seed": 1000,
+  "mechanics": { "default": "stub", "real": ["BALL_PHYSICS", "LOCOMOTION", "KICK", "FIRST_TOUCH", "DRIBBLE", "HEADER", "GK_HANDS", "INTERCEPTION", "TACKLE", "SHIELD", "GROUND_DUEL", "AERIAL_DUEL", "LOOSE_BALL"] }
+}

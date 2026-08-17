@@ -1,0 +1,18 @@
+{
+  "id": "shot_18m_pressured",
+  "owner_layer": 3,
+  "trials": 800,
+  "mechanics": { "default": "stub", "real": ["BALL_PHYSICS", "LOCOMOTION", "KICK", "INTERCEPTION"] },
+  "belief_source": true,
+  "ball": { "pos": [88.0, 0.11, 34.0], "jitter": [1.5, 0, 3.0] },
+  "placements": [
+    { "role": "shooter", "team": 0, "pos": [87.2, 0, 34.0], "jitter": [1.0, 0, 2.0], "facing_deg": 0,
+      "attributes": { "finishing": 65, "composure": 60 } },
+    { "role": "defender", "team": 1, "pos": [89.0, 0, 34.4], "jitter": [0.8, 0, 1.2], "facing_deg": 180,
+      "attributes": { "marking": 65, "tackling": 65 } },
+    { "role": "gk", "team": 1, "pos": [104.0, 0, 34.0], "gk": true }
+  ],
+  "terminate": ["GOAL", "BALL_OUT", "GK_HOLDS", "BALL_STOPPED", { "TICK_LIMIT": 300 }],
+  "outcomes": ["GOAL", "SAVED", "OFF_TARGET", "BLOCKED", "NO_SHOT"],
+  "bands": { "GOAL": [0.03, 0.06] }
+}

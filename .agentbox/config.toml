@@ -1,0 +1,75 @@
+version = 1
+
+[agent]
+command = "claude"
+default = "claude"
+home = "persistent"
+import_claude_settings = true
+
+[caches]
+cargo = true
+npm = true
+pip = true
+pnpm = true
+
+[caveman]
+enabled = false
+level = "full"
+
+[env]
+allow = [
+    "NODE_ENV",
+    "RUST_LOG",
+]
+file = ".agentbox/env"
+
+[env.defaults]
+NODE_ENV = "development"
+
+[gui]
+display = ""
+enabled = false
+import_claude_credentials = true
+import_codex_credentials = true
+wayland = true
+wayland_display = ""
+wayland_socket = ""
+x11 = true
+x11_socket = "/tmp/.X11-unix"
+xauthority = ""
+
+[headroom]
+enabled = false
+service = "headroom"
+url = "http://headroom:8787"
+
+[host_browser]
+enabled = true
+
+[limits]
+cpus = 4.0
+memory = "8g"
+pids = 2048
+
+[network]
+compose_files = []
+compose_network = ""
+internet = true
+mode = "bridge"
+
+[runtime]
+auto_update = true
+build_context = "."
+dockerfile = ".agentbox/Dockerfile"
+image = "agentbox/fullstack:latest"
+
+[security]
+allow_host_network = false
+mount_docker_socket = false
+mount_host_home = false
+pass_ssh_agent = false
+
+[workspace]
+container_path = "/workspace"
+mount = "."
+write = true

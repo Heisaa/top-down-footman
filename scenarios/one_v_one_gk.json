@@ -1,0 +1,17 @@
+{
+  "id": "one_v_one_gk",
+  "owner_layer": 3,
+  "trials": 800,
+  "mechanics": { "default": "stub", "real": ["BALL_PHYSICS", "LOCOMOTION", "KICK", "FIRST_TOUCH", "DRIBBLE", "GK_HANDS"] },
+  "belief_source": true,
+  "ball": { "pos": [86.0, 0.11, 34.0], "jitter": [1.0, 0, 2.0] },
+  "placements": [
+    { "role": "attacker", "team": 0, "pos": [85.0, 0, 34.0], "jitter": [0.8, 0, 2.0], "facing_deg": 0,
+      "velocity": [4.0, 0, 0], "attributes": { "finishing": 65, "composure": 65, "close_control": 65 } },
+    { "role": "gk", "team": 1, "pos": [101.0, 0, 34.0], "gk": true,
+      "attributes": { "reflexes": 65, "handling": 65, "reach": 65, "gk_positioning": 65 } }
+  ],
+  "terminate": ["GOAL", "BALL_OUT", "GK_HOLDS", "BALL_STOPPED", { "TICK_LIMIT": 420 }],
+  "outcomes": ["GOAL", "SAVED", "OFF_TARGET", "NO_SHOT"],
+  "bands": { "GOAL": [0.30, 0.38] }
+}

@@ -1,0 +1,25 @@
+{
+  "_note": "Every mechanic that has a real implementation, real. Items 6-9 are stubbed because they do not exist yet; pinning them real is rejected at load. compression.conversion_inflation is item 9's dial for the goal target (L2 9.1) \u2014 1.0 is the honest model, 3.0 is what the 3.2-3.8 goal band costs today.",
+  "seed": 1000,
+  "mechanics": {
+    "default": "real",
+    "stub": [
+      "OFF_BALL",
+      "ON_BALL_DECISION",
+      "GK_POSITIONING",
+      "TEAM_SHAPE",
+      "PRESS",
+      "PHASE",
+      "SET_PIECE_CORNER",
+      "SET_PIECE_FK",
+      "SET_PIECE_THROW",
+      "SET_PIECE_PEN",
+      "STAMINA",
+      "MOMENTUM",
+      "SUBSTITUTION"
+    ]
+  },
+  "tunables": {
+    "compression.conversion_inflation": 3.0
+  }
+}

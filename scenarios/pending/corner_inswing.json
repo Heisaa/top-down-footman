@@ -1,0 +1,18 @@
+{
+  "id": "corner_inswing",
+  "owner_layer": 8,
+  "trials": 5000,
+  "mechanics": { "default": "stub", "real": ["BALL_PHYSICS", "LOCOMOTION", "KICK", "HEADER", "AERIAL_DUEL", "RESTART", "SET_PIECE_CORNER"] },
+  "ball": { "pos": [105.0, 0.11, 0.0] },
+  "placements": [
+    { "role": "taker", "team": 0, "pos": [104.5, 0, 1.0], "facing_deg": 90, "attributes": { "crossing": 70, "curve": 70 } },
+    { "role": "attacker_near", "team": 0, "pos": [99.0, 0, 30.0], "jitter": [1.0, 0, 1.5], "facing_deg": 200 },
+    { "role": "attacker_far", "team": 0, "pos": [99.0, 0, 38.0], "jitter": [1.0, 0, 1.5], "facing_deg": 200 },
+    { "role": "defender_near", "team": 1, "pos": [100.0, 0, 30.5], "jitter": [1.0, 0, 1.5], "facing_deg": 200 },
+    { "role": "defender_far", "team": 1, "pos": [100.0, 0, 38.5], "jitter": [1.0, 0, 1.5], "facing_deg": 200 },
+    { "role": "gk", "team": 1, "pos": [104.0, 0, 34.0], "gk": true }
+  ],
+  "terminate": ["GOAL", "BALL_OUT", "GK_HOLDS", "BALL_STOPPED", { "TICK_LIMIT": 420 }],
+  "outcomes": ["GOAL", "SAVED", "OFF_TARGET", "UNRESOLVED"],
+  "bands": { "GOAL": [0.020, 0.035] }
+}

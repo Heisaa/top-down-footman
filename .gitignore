@@ -1,0 +1,15 @@
+# Godot
+.godot/
+/android/
+
+# Local Godot data/cache dirs created by run.sh (see README)
+.godot-home/
+
+# Run artifacts: the summaries, manifests, metric rows and reports are meant to
+# be committed and diffed (L2 1.6/1.9). The bulk is not.
+runs/**/logs/
+runs/frames*/
+*.png
+
+# Personal Claude Code settings
+.claude/settings.local.json
