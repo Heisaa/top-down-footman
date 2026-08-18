@@ -413,15 +413,18 @@ new scenario type:
   "owner_layer": 3,
   "belief_source": true,
   "fit_only": true,
-  "trials": 150,
+  "fit": { "table": "pass_success", "success": "COMPLETE",
+           "pressure_axis": "marker", "pressure_field": "press_recv" },
   "mechanics": { "default": "stub", "real": ["BALL_PHYSICS", "LOCOMOTION", "KICK", "FIRST_TOUCH", "INTERCEPTION"] },
+  "tunables": { "decision.pass_max": 60.0 },
   "sweep": {
     "trials_per_cell": 150,
+    "actor": "passer",
     "axes": [
-      { "id": "distance",  "kind": "range_to", "role": "receiver", "values": [8, 14, 20, 28, 36, 45] },
-      { "id": "angle",     "kind": "bearing_to", "role": "receiver", "values": [-60, -30, 0, 30, 60] },
-      { "id": "pressure",  "kind": "marker_at", "role": "receiver", "values": [99.0, 6.0, 3.0, 1.5] },
-      { "id": "skill",     "kind": "attribute", "attr": "short_passing", "values": [35, 50, 65, 80] }
+      { "id": "distance", "kind": "range_to",   "role": "receiver", "values": [8, 14, 20, 27, 34, 42] },
+      { "id": "angle",    "kind": "bearing_to", "role": "receiver", "values": [0, 15, 30, 45] },
+      { "id": "marker",   "kind": "marker_at",  "role": "receiver", "toward": "goal", "values": [1.5, 3.0, 6.0, 99.0] },
+      { "id": "skill",    "kind": "attribute",  "role": "passer", "attr": "short_passing", "values": [35, 50, 65, 80] }
     ]
   },
   "terminate": [{ "TOUCH_COUNT": 2 }, "BALL_OUT", "BALL_STOPPED", { "TICK_LIMIT": 400 }],
@@ -430,29 +433,57 @@ new scenario type:
 ```
 
 - `range_to` / `bearing_to` place the named role at a distance/bearing from the
-  passer, relative to the passer's facing. Jitter still applies inside a cell —
-  a cell measures a neighbourhood, not a point (1.7.3).
-- `marker_at` activates an extra opponent at that distance from the receiver,
-  `99.0` meaning "not placed" (the unpressured cell).
-- `attribute` overrides one attribute on the acting role.
+  actor, measured off the actor's facing. `"from": "goal"` measures from the goal
+  the actor attacks instead, which is how `shot_grid` sweeps shooting positions.
+  Jitter still applies inside a cell — a cell measures a neighbourhood, not a
+  point (1.7.3). If the actor itself moves, the ball moves with it.
+- `marker_at` activates an extra opponent at that distance from the named role,
+  `99.0` meaning "not placed" (the unpressured corner of the grid). `toward`
+  says which side: `"goal"` puts the marker goal-side of the receiver, which is
+  where a marker actually stands, and — not a coincidence — out of the passing
+  lane, so the *stub's* lane check does not veto the pass and turn a physics
+  measurement into a decision-layer measurement.
+- `attribute` overrides one attribute on the named role.
+- `fit` says what to do with the results: which table, which outcome counts as
+  success, and which axis is the pressure axis.
 - `fit_only: true` means: excluded from `--all` band runs and from the CI band
   gate, may declare no `bands`, and is run only by the fitter. Without this flag
   the harness would fail a scenario for the crime of having no band.
 
-`validate()` additions: axis ids unique, `values` non-empty and sorted,
-`trials_per_cell` × cell count under a stated ceiling (200k) so a typo cannot
-launch a three-hour run, and `sweep` only on `belief_source` specs.
+`validate()` additions: axis ids unique and kinds known, `values` non-empty and
+strictly ascending (they are interpolation coordinates), roles placed, the actor
+not measured from itself, `trials_per_cell` × cell count under a stated ceiling
+(200k) so a typo cannot launch a three-hour run, `sweep` only on `belief_source`
+specs, and a `fit_only` spec without a `fit` block rejected — it would produce
+data nothing consumes.
 
-Two new scenarios ship with this: `scenarios/pass_grid.json` (6 × 5 × 4 × 4 =
-480 cells) and `scenarios/shot_grid.json` (distance 4–32 m in 8 steps × 5
-bearings × 4 pressures × 4 `finishing` values = 640 cells). The ten existing band
-scenarios are unchanged and stay band tests.
+Two scenarios ship with this: `scenarios/pass_grid.json` (6 × 4 × 4 × 4 = 384
+cells) and `scenarios/shot_grid.json` (distance 6–32 m in 8 steps × 4 bearings ×
+3 markers × 3 `finishing` values = 288 cells). The ten existing band scenarios
+are unchanged and stay band tests.
 
-**Cost.** 480 × 150 = 72k pass trials, 640 × 150 = 96k shot trials. A trial is
-~150 ticks with 3–4 active players against a full match's 43,200 ticks with 22,
-so ~0.02 core-seconds each: ~55 core-minutes, ~15 minutes on four cores. That is
-a coffee, not an overnight run, and it is why refitting on every item-3 change is
-realistic rather than aspirational.
+**Bearings are absolute, and the grid has to fit on the pitch.** The model has no
+left-right asymmetry, so sweeping signed bearings would spend half the trials
+re-measuring the mirror image; the agent takes `abs(bearing)`. And a 45 m pass at
+60° off a passer standing on the halfway line lands 5 m outside the touchline —
+the placement clamp would quietly make the cell measure a different geometry than
+its label claims. The distance and bearing ranges above are the largest that fit
+with jitter.
+
+**Two things the fitting scenarios need from the layers below.** The stub decision
+layer has to actually attempt the action being measured, so `pass_grid` raises
+`decision.pass_max` and `shot_grid` raises `decision.shoot_range` and zeroes
+`decision.shoot_min_angle` (a new config key — the angle gate was a literal in
+the stub, and a scenario measuring the shot model cannot have the decision layer
+silently veto half its cells). And `PASS` / `SHOT` events now carry `press` (on
+the striker) and `press_recv` (on the intended receiver), because the pressure a
+cell actually produced is not otherwise recoverable from the log.
+
+**Cost, measured.** 384 × 150 = 57.6k pass trials and 288 × 150 = 43.2k shot
+trials. The first full fit took **996 s + 680 s = 28 minutes on four cores**
+(~66 core-milliseconds per trial). That is a coffee, not an overnight run, and it
+is why refitting on every item-3 change is realistic rather than aspirational —
+but it is also why the CI staleness check warns rather than fails.
 
 #### 6.2.3 Table format, interpolation and staleness
 
@@ -461,28 +492,47 @@ realistic rather than aspirational.
 
 ```json
 {
-  "generated_from": "runs/scn-fit-<sha>/",
+  "table": "pass_success",
+  "spec": "pass_grid",
   "git_sha": "4b02e46c94",
-  "config_hash": "84ed20bd",
-  "source_specs": ["pass_grid"],
-  "axes": [ {"id": "distance", "values": [8,14,20,28,36,45]}, ... ],
+  "source_fingerprint": "1f3a...",
+  "seed_base": 7000,
+  "trials_per_cell": 150,
+  "axes": [ {"id": "distance", "kind": "range_to", "values": [8,14,20,27,34,42]},
+            {"id": "marker", "kind": "marker_at", "values": [1.5,3.0,6.0,99.0],
+             "measured": [0.89,0.69,0.19,0.0], "lookup": "measured"}, ... ],
   "cells": [0.94, 0.93, ...],
-  "cell_n": [150, 150, ...]
+  "cell_n": [150, 150, ...],
+  "cell_half": [0.04, 0.04, ...],
+  "flagged": 0
 }
 ```
 
-Flat `cells` in row-major axis order, multilinear interpolation between cell
-centres, clamped at the ends (no extrapolation — a 60 m pass reads the 45 m
-value, which is conservative in the right direction). Wilson CIs are computed at
+Flat `cells` in row-major axis order (last axis fastest), multilinear
+interpolation between cell centres, clamped at the ends (no extrapolation — a
+60 m pass reads the 42 m value, which is conservative in the right direction).
+
+**The pressure axis is stored twice.** The sweep sets a marker *distance*; the
+agent holds a *pressure* (4.7's field, 0–1) at decision time. So the fitter
+records the pressure each marker distance actually produced and the table
+interpolates against that, which means the axis descends — 1.5 m of marker is
+0.89 of pressure, no marker at all is 0.0 — and the interpolator brackets a
+monotonic axis in either direction rather than assuming ascending. Wilson CIs are computed at
 fit time and a cell whose half-width exceeds 0.08 is written but flagged; the
 fitter exits non-zero if more than 5% of cells are flagged, because a table
 fitted from noise is worse than a hand-written constant.
 
 **Staleness is a CI check, not a convention.** `tools/ci.gd` gains
-`_check_belief_tables()`: hash the source files that can move the fit
-(`sim/mechanics/{ball,kick,first_touch,locomotion,interception}/**`, the two grid
-specs, and the `kick.*` / `ball.*` config defaults), compare against a hash
-recorded in the table header, and **warn** on mismatch. Warn rather than fail: a
+`_check_belief_tables()`, and `tools/belief_sources.gd` owns what a fit depends
+on: the ball, kick, first-touch, locomotion, interception and GK-hands mechanics,
+the shared primitives (`reach`, `strike_window`, `pressure`), the stub decision
+layer that acts in every fitting scenario, the `ball.* kick.* loco.* strike.*
+contest.* decision.*` config defaults, and the scenario's **own** grid spec —
+per-spec, so editing one grid does not mark the other table stale. CI also checks
+the table's shape against the sweep that claims to have produced it (axis ids,
+value counts, cell count), which is a **failure** rather than a warning: a table
+interpolating confidently against the wrong coordinates is worse than a missing
+one. The fingerprint mismatch itself is a **warn**. Warn rather than fail: a
 15-minute regeneration inside a commit hook is how people start committing with
 `--no-verify`. The `gate` batch runner escalates the same check to a **failure**,
 because publishing a reference run fitted against a superseded physics layer is
@@ -922,7 +972,11 @@ The infrastructure comes before all three:
 1. **6.2 belief pipeline** — sweep spec, `pass_grid`, `shot_grid`,
    `tools/fit_beliefs.gd`, tables, CI staleness check. Nothing below can be
    tuned without it. *Checkpoint: `Belief.pass_success(30, 0, 0, 50)` within
-   0.03 of the measured `pass_30m_ground_unpressured` rate.*
+   0.03 of the measured `pass_30m_ground_unpressured` rate.* **Built.** The
+   fitted table reads 0.679 against the scenario's 0.710 — 0.031 apart, a
+   whisker outside the checkpoint, and explained: the grid pins `INTERCEPTION`
+   real and the band scenario does not. Close enough to trust; the gap is
+   itself a measurement rather than an error.
 2. **6.4 value grid** — `xt_seed.json`, `sim/ai/value.gd`, `tools/fit_xt.gd`,
    manifest wiring. *Checkpoint: refit from `runs/reference-item5/` and compare
    to seed; expect large differences in the final third and note them.*

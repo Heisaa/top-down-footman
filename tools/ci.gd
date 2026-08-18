@@ -13,6 +13,8 @@ extends SceneTree
 ##    an unexercised stub rots, and then layer isolation quietly stops working
 ## 6. replay determinism: same seed twice, byte-identical (2.10 6)
 ## 7. the perf number, so a regression is attributable to a commit (1.10)
+## 8. belief tables: present, shaped like the sweep that produced them, and fitted
+##    from the physics layer as it stands today (L3 6.2.3)
 
 var failures: Array[String] = []
 var warnings: Array[String] = []
@@ -24,6 +26,7 @@ func _initialize() -> void:
 	_check_attributes()
 	_check_mechanics()
 	_check_scenarios()
+	_check_belief_tables()
 	if not quick:
 		_all_stub_match()
 		_replay_determinism()
@@ -36,6 +39,61 @@ func _initialize() -> void:
 	if failures.is_empty():
 		print("CI OK (%d warnings)" % warnings.size())
 	quit(1 if not failures.is_empty() else 0)
+
+# --- 8. belief tables --------------------------------------------------------
+
+## Staleness is a WARNING, not a failure: regeneration is ~15 minutes, and a
+## commit hook that costs a quarter of an hour is a commit hook people bypass
+## with --no-verify. The gate batch escalates the same check to a failure, which
+## is the point at which a table fitted against a superseded physics layer would
+## actually mislead someone (L3 6.2.3).
+func _check_belief_tables() -> void:
+	for spec in ScenarioSpec.load_all():
+		if not spec.fit_only or spec.sweep == null:
+			continue
+		var name := String(spec.fit.get("table", ""))
+		if name.is_empty():
+			continue
+		var path := "%s/%s.json" % [BeliefSources.TABLE_DIR, name]
+		var txt := FileAccess.get_file_as_string(path)
+		if txt.is_empty():
+			warnings.append("belief table %s not fitted yet (tools/fit_beliefs.gd --spec %s)" % [name, spec.id])
+			continue
+		var v: Variant = JSON.parse_string(txt)
+		if typeof(v) != TYPE_DICTIONARY:
+			failures.append("belief table %s is not a JSON object" % path)
+			continue
+		var t: Dictionary = v
+		# Shape first: a table whose axes no longer match the sweep that produced
+		# it interpolates confidently against the wrong coordinates.
+		var axes: Array = t.get("axes", [])
+		if axes.size() != spec.sweep.axes.size():
+			failures.append("belief table %s has %d axes, %s declares %d" % [
+				name, axes.size(), spec.id, spec.sweep.axes.size()])
+			continue
+		var cells_expected := 1
+		var shape_ok := true
+		for i in range(axes.size()):
+			var a: ScenarioSpec.SweepAxis = spec.sweep.axes[i]
+			var ta: Dictionary = axes[i]
+			if String(ta.get("id", "")) != a.id or (ta.get("values", []) as Array).size() != a.values.size():
+				failures.append("belief table %s axis %d is '%s'[%d], %s declares '%s'[%d]" % [
+					name, i, ta.get("id", ""), (ta.get("values", []) as Array).size(),
+					spec.id, a.id, a.values.size()])
+				shape_ok = false
+				break
+			cells_expected *= a.values.size()
+		if not shape_ok:
+			continue
+		if (t.get("cells", []) as Array).size() != cells_expected:
+			failures.append("belief table %s has %d cells, its axes describe %d" % [
+				name, (t.get("cells", []) as Array).size(), cells_expected])
+			continue
+		if String(t.get("source_fingerprint", "")) != BeliefSources.fingerprint(spec.source_path):
+			warnings.append("belief table %s is stale — the physics it was fitted from has moved (L3 6.2.3)" % name)
+		if int(t.get("trials_per_cell", 0)) < spec.sweep.trials_per_cell:
+			warnings.append("belief table %s was fitted at %d trials per cell, the spec asks for %d" % [
+				name, int(t.get("trials_per_cell", 0)), spec.sweep.trials_per_cell])
 
 # --- 1. determinism lint -----------------------------------------------------
 

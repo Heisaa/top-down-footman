@@ -1,0 +1,139 @@
+{
+  "id": "pass_grid",
+  "owner_layer": 3,
+  "belief_source": true,
+  "fit_only": true,
+  "fit": {
+    "table": "pass_success",
+    "success": "COMPLETE",
+    "pressure_axis": "marker",
+    "pressure_field": "press_recv"
+  },
+  "trials": 150,
+  "mechanics": {
+    "default": "stub",
+    "real": [
+      "BALL_PHYSICS",
+      "LOCOMOTION",
+      "KICK",
+      "FIRST_TOUCH",
+      "INTERCEPTION"
+    ]
+  },
+  "tunables": {
+    "decision.pass_max": 60.0
+  },
+  "ball": {
+    "pos": [
+      40.0,
+      0.11,
+      34.0
+    ],
+    "jitter": [
+      0.8,
+      0,
+      1.2
+    ]
+  },
+  "placements": [
+    {
+      "role": "passer",
+      "team": 0,
+      "pos": [
+        39.0,
+        0,
+        34.0
+      ],
+      "jitter": [
+        0.8,
+        0,
+        1.5
+      ],
+      "facing_deg": 0,
+      "facing_jitter_deg": 12
+    },
+    {
+      "role": "receiver",
+      "team": 0,
+      "pos": [
+        59.0,
+        0,
+        34.0
+      ],
+      "jitter": [
+        1.2,
+        0,
+        1.8
+      ],
+      "facing_deg": 180
+    }
+  ],
+  "sweep": {
+    "trials_per_cell": 150,
+    "actor": "passer",
+    "axes": [
+      {
+        "id": "distance",
+        "kind": "range_to",
+        "role": "receiver",
+        "values": [
+          8,
+          14,
+          20,
+          27,
+          34,
+          42
+        ]
+      },
+      {
+        "id": "angle",
+        "kind": "bearing_to",
+        "role": "receiver",
+        "values": [
+          0,
+          15,
+          30,
+          45
+        ]
+      },
+      {
+        "id": "marker",
+        "kind": "marker_at",
+        "role": "receiver",
+        "toward": "goal",
+        "values": [
+          1.5,
+          3.0,
+          6.0,
+          99.0
+        ]
+      },
+      {
+        "id": "skill",
+        "kind": "attribute",
+        "role": "passer",
+        "attr": "short_passing",
+        "values": [
+          35,
+          50,
+          65,
+          80
+        ]
+      }
+    ]
+  },
+  "terminate": [
+    {
+      "TOUCH_COUNT": 2
+    },
+    "BALL_OUT",
+    "BALL_STOPPED",
+    {
+      "TICK_LIMIT": 400
+    }
+  ],
+  "outcomes": [
+    "COMPLETE",
+    "INCOMPLETE"
+  ]
+}

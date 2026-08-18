@@ -16,3 +16,7 @@ runs/frames*/
 
 # Per-worker heartbeat files, written during a batch and meaningless after it
 runs/**/progress_*.json
+
+# Scratch for tools/fit_beliefs.gd; the fitted tables under sim/ai/tables/ are
+# the output worth keeping
+runs/.fit/

@@ -20,7 +20,7 @@ func update(ctx: SimContext, pid: int) -> void:
 
 	# --- shoot ---
 	var shoot_range: float = cfg.f("decision.shoot_range")
-	if goal_dist < shoot_range and Pitch.goal_angle(b.pos, attacking_goal) > 0.12:
+	if goal_dist < shoot_range and Pitch.goal_angle(b.pos, attacking_goal) > cfg.f("decision.shoot_min_angle"):
 		# aim for a corner, not the middle: a shot aimed at the centre of the goal
 		# is a shot aimed at the goalkeeper
 		var r := ctx.rng.stream(RngBank.Stream.DECISION)

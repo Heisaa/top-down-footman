@@ -156,6 +156,10 @@ const DEFAULTS := {
 
 	# --- decisions (stub until item 6) ---
 	"decision.shoot_range": 24.0,
+	# the angle the goal has to subtend before the stub will shoot; a scenario that
+	# is measuring the shot model itself sets it to 0 so the decision layer cannot
+	# silently veto the measurement (L3 6.2.2)
+	"decision.shoot_min_angle": 0.12,
 	"decision.pass_max": 42.0,
 	"decision.lane_clear_deg": 12.0,
 	"decision.hold_ticks": 12,

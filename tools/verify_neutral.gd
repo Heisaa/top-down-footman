@@ -28,8 +28,10 @@ func _initialize() -> void:
 		mini(want, rows.size()), rows.size(), run_dir,
 		manifest.get("config", "?"), manifest.get("git_sha", "?")])
 	if String(cfg.content_hash()) != String(manifest.get("config_hash", "")):
-		print("WARNING: config hash differs from the stored run (%s vs %s) — a tunable has\n"
-			+ "         changed since, so any difference below is expected, not a regression." % [
+		# parenthesised: % binds tighter than +, so without these the format applied
+		# to the second line only and the first printed its own placeholders
+		print(("WARNING: config hash differs from the stored run (%s vs %s) — a tunable has\n"
+			+ "         changed since, so any difference below is expected, not a regression.") % [
 			cfg.content_hash(), manifest.get("config_hash", "")])
 
 	var identical := 0

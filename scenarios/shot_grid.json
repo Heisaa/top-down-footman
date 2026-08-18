@@ -1,0 +1,138 @@
+{
+  "id": "shot_grid",
+  "owner_layer": 3,
+  "belief_source": true,
+  "fit_only": true,
+  "fit": {
+    "table": "shot_value",
+    "success": "GOAL",
+    "pressure_axis": "marker",
+    "pressure_field": "press"
+  },
+  "trials": 150,
+  "mechanics": {
+    "default": "stub",
+    "real": [
+      "BALL_PHYSICS",
+      "LOCOMOTION",
+      "KICK",
+      "GK_HANDS"
+    ]
+  },
+  "tunables": {
+    "decision.shoot_range": 40.0,
+    "decision.shoot_min_angle": 0.0
+  },
+  "ball": {
+    "pos": [
+      89.0,
+      0.11,
+      34.0
+    ],
+    "jitter": [
+      0.8,
+      0,
+      1.2
+    ]
+  },
+  "placements": [
+    {
+      "role": "shooter",
+      "team": 0,
+      "pos": [
+        88.0,
+        0,
+        34.0
+      ],
+      "jitter": [
+        0.8,
+        0,
+        1.5
+      ],
+      "facing_deg": 0,
+      "facing_jitter_deg": 10
+    },
+    {
+      "role": "gk",
+      "team": 1,
+      "pos": [
+        103.5,
+        0,
+        34.0
+      ],
+      "gk": true
+    }
+  ],
+  "sweep": {
+    "trials_per_cell": 150,
+    "actor": "shooter",
+    "axes": [
+      {
+        "id": "distance",
+        "kind": "range_to",
+        "role": "shooter",
+        "from": "goal",
+        "values": [
+          6,
+          9,
+          12,
+          16,
+          20,
+          24,
+          28,
+          32
+        ]
+      },
+      {
+        "id": "angle",
+        "kind": "bearing_to",
+        "role": "shooter",
+        "from": "goal",
+        "values": [
+          0,
+          15,
+          30,
+          45
+        ]
+      },
+      {
+        "id": "marker",
+        "kind": "marker_at",
+        "role": "shooter",
+        "toward": "goal",
+        "values": [
+          1.5,
+          4.0,
+          99.0
+        ]
+      },
+      {
+        "id": "finishing",
+        "kind": "attribute",
+        "role": "shooter",
+        "attr": "finishing",
+        "values": [
+          40,
+          60,
+          80
+        ]
+      }
+    ]
+  },
+  "terminate": [
+    "GOAL",
+    "BALL_OUT",
+    "GK_HOLDS",
+    "BALL_STOPPED",
+    {
+      "TICK_LIMIT": 300
+    }
+  ],
+  "outcomes": [
+    "GOAL",
+    "SAVED",
+    "BLOCKED",
+    "OFF_TARGET",
+    "NO_SHOT"
+  ]
+}

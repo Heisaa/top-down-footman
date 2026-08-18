@@ -14,6 +14,10 @@ extends SceneTree
 ##
 ## Exit code is non-zero on any FAIL, and on UNDERPOWERED too: an unresolvable
 ## band is a broken test, not a soft warning.
+##
+## fit_only specs (L3 6.2.2) exist to produce belief-fitting data rather than to
+## assert a band, so they are skipped by --all, --layer and --mechanic. Run them
+## with tools/fit_beliefs.gd, or name one directly with --id.
 
 func _initialize() -> void:
 	var args := Cli.parse(OS.get_cmdline_user_args())
@@ -67,17 +71,21 @@ func _select(args: Dictionary) -> Array:
 		var layer := Cli.i(args, "layer")
 		var out2: Array = []
 		for s in all:
-			if s.owner_layer == layer:
+			if s.owner_layer == layer and not s.fit_only:
 				out2.append(s)
 		return out2
 	if args.has("mechanic"):
 		var m := Mechanics.id_of(Cli.s(args, "mechanic"))
 		var out3: Array = []
 		for s in all:
-			if m >= 0 and s.pinning.is_real(m):
+			if m >= 0 and s.pinning.is_real(m) and not s.fit_only:
 				out3.append(s)
 		return out3
-	return all
+	var out4: Array = []
+	for s in all:
+		if not s.fit_only:
+			out4.append(s)
+	return out4
 
 func _print_result(res: ScenarioRunner.ScenarioResult) -> void:
 	if not res.errors.is_empty():

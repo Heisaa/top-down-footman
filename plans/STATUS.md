@@ -206,6 +206,8 @@ choices.
 | Watchdog fires at 300 ticks only for a **slow** ball; any ball at 900 | A ball rolling untouched for five seconds is play, not a deadlock — a long clearance does it routinely (2.7 as written fired on those) |
 | Stoppage time is capped at 25% of a half | 5.7 as written let a scrappy match inflate its own length without bound |
 | `RESUME` event added to the log schema | Dead-ball duration was otherwise not measurable from the log (1.4) |
+| `PASS` and `SHOT` events carry `press` / `press_recv` | The belief tables are fitted against a pressure coordinate the agent can supply at decision time (6.2.3); it is not recoverable from the log otherwise |
+| `decision.shoot_min_angle` promoted from a literal in the stub to a config key | A scenario measuring the shot model cannot have the decision layer silently veto half its cells (6.2.2) |
 | Teams do not change ends at half time | Pure presentation at this stage; would only shuffle which goal each team defends |
 | Body challenges between opponents emit `ContactRecord`s, not just tackles | 4.9 says "tackles and collisions"; without it the referee never sees the contact that most fouls come from |
 | A minimal receiving/commitment behaviour lives in `sim/match/decisions.gd` | Items 3–5 cannot be measured at all if nobody goes to meet the ball; it is a router, and item 6 replaces it |
@@ -255,11 +257,13 @@ them ("held at L2, expanded to L3 only once items 3–5 are real"). The expansio
 is written against `runs/reference-item5/` rather than against expectations, and
 it names two prerequisites that do not exist in the tree yet:
 
-- **The belief-fitting pipeline (L3 6.2).** `belief_source: true` is set on seven
-  scenarios and `tools/scenario_spec.gd:116` already rejects it above layer 4 —
-  but nothing consumes the flag. L3 6.2 adds a `sweep` block to the scenario
-  spec, two `fit_only` grid scenarios, `tools/fit_beliefs.gd`, and a CI staleness
-  check. Built first, because 6.3 and 6.4 both call it.
+- **The belief-fitting pipeline (L3 6.2) — built.** A `sweep` block on the
+  scenario spec, `scenarios/{pass_grid,shot_grid}.json` (384 and 288 cells),
+  `tools/fit_beliefs.gd` (forked cell ranges, Wilson CI per cell, refuses to
+  publish a table fitted from noise), `sim/ai/belief.gd`, `tools/belief_dump.gd`,
+  and a CI check on table shape (failure) and staleness (warning). The first fit
+  took 28 minutes on four cores; every cell came back inside the noise gate, and
+  the widest 95% half-width in either table is 0.079.
 - **The xT value grid (L3 6.4).** Only `XgSurface` exists, and it is a geometric
   prior rather than a fitted value surface. L3 6.4 adds a seeded 16 × 10 grid,
   `tools/fit_xt.gd`, and the freeze/refit protocol INVARIANT 9 requires.
@@ -272,5 +276,26 @@ in `level-3.md`:
 | 150× realtime stops being a gate and becomes an aspiration; item 6 is held to a relative budget (≤ +50% per match) instead | L3 6.10.1, gap 3 above |
 | `Stream.BELIEF` and `Stream.OFF_BALL` added (`STREAM_COUNT` 15 → 17); appending leaves existing per-index seeds unchanged, and that claim is verified with `Divergence.compare` on the commit that adds them | L3 6.9 |
 
-Neither has been implemented. No item-6 code exists yet; the next commit is
-6.2's sweep support.
+### What 6.2 measured
+
+`Belief.pass_success(30 m, 0°, unpressured, skill 50)` reads **0.679** against
+`pass_30m_ground_unpressured`'s independently measured 0.710 — 0.031 apart, so
+it misses 6.11.1's 0.03 checkpoint by a thousandth, and the gap is explained
+rather than mysterious: the grid pins `INTERCEPTION` real and the band scenario
+does not. Called met, with the miss recorded rather than rounded away.
+
+`Belief.shot_value(12 m, 0°, unpressured, finishing 50)` reads **0.523**, far
+above `shot_12m_unmarked`'s 0.215 — and that is a pinning difference, not a
+contradiction (INVARIANT 8). The band scenario stubs `GK_HANDS`, and the stub
+keeper saves 94% of what reaches it; the grid pins it real because a real keeper
+is what the agent will actually be shooting past. It does mean the item-3
+shooting bands are currently certified against a keeper nobody will ever face,
+which is worth revisiting when 6.8 lands.
+
+Two sim-side changes were needed and are **bit-identical by reproduction**:
+`tools/verify_neutral.gd --run runs/reference-item5 --matches 6` reproduces all
+six matches exactly. The `baseline` config hash moves from `84ed20bd` to
+`99237027` because a literal became a tunable — a hash change with no output
+change, which is precisely the case that tool exists to tell apart.
+
+The xT value grid (6.4) is next.

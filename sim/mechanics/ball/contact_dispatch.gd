@@ -103,7 +103,11 @@ static func _do_kick(ctx: SimContext, pid: int) -> void:
 	p.intent = PlayerState.Intent.SUPPORT
 	_register_touch(ctx, pid, true, "kick")
 
-	var data := {"quality": snappedf(imp.quality, 0.01), "scuffed": imp.scuffed}
+	# Pressure at the strike instant, on both ends of the ball. The belief tables
+	# (6.2) are fitted against a pressure coordinate the agent can supply at
+	# decision time, and it is not recoverable from the log without this.
+	var data := {"quality": snappedf(imp.quality, 0.01), "scuffed": imp.scuffed,
+		"press": snappedf(Pressure.on(pid), 0.01)}
 	if intent.is_shot():
 		data["dist"] = snappedf(Pitch.dist_to_goal(b.pos, 1 - p.team), 0.1)
 		data["xg"] = snappedf(XgSurface.value(b.pos, p.team), 0.001)
@@ -113,6 +117,8 @@ static func _do_kick(ctx: SimContext, pid: int) -> void:
 	else:
 		data["receiver"] = intent.receiver
 		data["kind"] = intent.kind
+		if intent.receiver >= 0:
+			data["press_recv"] = snappedf(Pressure.on(intent.receiver), 0.01)
 		data["to"] = [snappedf(intent.target.x, 0.1), snappedf(intent.target.z, 0.1)]
 		ctx.emit(EventTypes.PASS, pid, p.team, b.pos, data)
 		ctx.pending_pass = {"player": pid, "team": p.team, "receiver": intent.receiver,
