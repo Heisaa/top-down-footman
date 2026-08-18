@@ -1,0 +1,12 @@
+{
+  "config": "baseline",
+  "config_hash": "84ed20bd",
+  "git_sha": "4b02e46c94",
+  "matches": 500,
+  "pinning": "default=real real=[BALL_PHYSICS, LOCOMOTION, KICK, FIRST_TOUCH, DRIBBLE, HEADER, GK_HANDS, INTERCEPTION, TACKLE, SHIELD, GROUND_DUEL, AERIAL_DUEL, LOOSE_BALL, OFFSIDE, FOUL, RESTART]",
+  "requested": 500,
+  "seed_base": 1000,
+  "tier": "gate",
+  "wall_ms": 5038196,
+  "workers": 4
+}

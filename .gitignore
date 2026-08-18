@@ -13,3 +13,6 @@ runs/frames*/
 
 # Personal Claude Code settings
 .claude/settings.local.json
+
+# Per-worker heartbeat files, written during a batch and meaningless after it
+runs/**/progress_*.json
