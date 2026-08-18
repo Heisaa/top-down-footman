@@ -49,42 +49,62 @@ Read these against INVARIANT 8: each is measured at its own pinning. The three
 
 ## Measured batches
 
-Two frozen runs, 8 matches each, same seed base (paired). `baseline-1000` runs
-with item 9's conversion dial at **3.0** (see `TRADE_REGISTER.md`); the scenarios
-and `reference-stub` run the honest model at 1.0.
+Three frozen runs, same seed base (paired):
 
-| Metric | `reference-stub` (all stub) | `baseline-1000` (items 1–5 real) | band | |
+| Run | Matches | Tier | Pinning | Dial |
 |---|---|---|---|---|
-| goals/match | 0.38 | **3.63** | 3.2–3.8 | in band |
-| shots/match | 9.6 | 10.1 | 10–16 | in band |
-| conversion | 0.038 | 0.357 | 0.28–0.45 (targeted) | in band |
-| shots on target | 0.59 | 0.633 | 0.48–0.75 (targeted) | in band |
-| save % | 0.94 | 0.438 | 0.32–0.62 (targeted) | in band |
-| xG per shot | 0.088 | 0.092 | 0.08–0.14 | in band |
-| pass completion | 0.719 | 0.756 | 0.70–0.86 | in band |
-| touches/match | 450 | 399 | 250–700 | in band |
-| deflection rate | 0.081 | 0.067 | 0.02–0.18 | in band |
-| tackles/match | 14.5 | 21.5 | 8–40 | in band |
-| fouls/match | 0 (FOUL stubbed) | 17.0 | 6–26 | in band |
-| fouls per contact | 0 | 0.354 | 0.05–0.40 | in band |
-| cards/match | 0 | 1.0 | 0–5 | in band |
-| offsides/match | 0 (OFFSIDE stubbed) | 0.75 | 0–4 | in band |
-| restarts/match | 56.8 | 78.0 | 20–95 | in band |
-| dead-ball share | 0.157 | 0.234 | 0.05–0.45 | in band |
-| watchdog firings | 0 | 0.125 | 0 | **out** |
-| passes/match | 226 | 241 | 140–190 | **out** |
-| possessions/match | 92 | 91 | 38–54 | **out** |
-| passes per possession | 2.47 | 2.67 | 3.0–4.4 | **out** |
+| `reference-stub` | 8 | smoke | all stub | 1.0 |
+| `baseline-1000` | 8 | smoke | items 1–5 real | 3.0 |
+| `reference-item5` | **500** | **gate** | items 1–5 real | 3.0 |
+| `cal-45` | 120 | smoke | items 1–5 real | **4.5** (calibration probe) |
 
-The four out-of-band rows are the possession structure and the watchdog. 2.9 says
-plainly that possession-derived metrics are not meaningful references until item
-7, and they are the metrics the greedy stub decision layer is worst at.
+`reference-item5` is the reference for item 6, and it supersedes `baseline-1000`
+for every claim about where the model actually sits. **It also contradicts it.**
+At eight matches `baseline-1000` read 3.63 goals and 10.1 shots and looked like
+the goal band was met; at five hundred it is 2.59 goals and 8.8 shots, and it is
+not. The tooling said so at the time — nearly every metric was flagged
+`underpowered` at n=8 — and the lesson is the one 1.6 states: a smoke batch
+answers "did I break something", never "did my change land".
 
-`runs/baseline-1000/report.html` is the generated comparison. Note what the
-tooling says about itself: most metrics are flagged `underpowered` at eight
-matches — a smoke batch answers "did I break something", never "did my change
-land" (1.6). The gate tier exists for the latter and takes about 25 minutes of
-wall clock at the current tick rate.
+Means with 95% CI half-widths, 500 matches:
+
+| Metric | stub (n=8) | `reference-item5` (n=500) | band | |
+|---|---|---|---|---|
+| goals/match | 0.38 | 2.592 ±0.138 | 3.2–3.8 | **out** |
+| shots/match | 9.6 | 8.838 ±0.309 | 10–16 | **out** |
+| conversion | 0.038 | 0.308 ±0.016 | 0.28–0.45 (targeted) | in band |
+| shots on target | 0.587 | 0.635 ±0.019 | 0.48–0.75 (targeted) | in band |
+| save % | 0.939 | 0.513 ±0.021 | 0.32–0.62 (targeted) | in band |
+| xG per shot | 0.088 | 0.118 ±0.005 | 0.08–0.14 | in band |
+| saves/match | 5.0 | 2.964 ±0.166 | 2–6 | in band |
+| pass completion | 0.719 | 0.741 ±0.003 | 0.70–0.86 | in band |
+| touches/match | 450 | 408.9 ±5.6 | 250–700 | in band |
+| deflection rate | 0.081 | 0.063 ±0.001 | 0.02–0.18 | in band |
+| tackles/match | 14.5 | 19.8 ±0.5 | 8–40 | in band |
+| interceptions/match | 43.6 | 37.3 ±0.5 | 4–55 | in band |
+| fouls/match | 0 (FOUL stubbed) | 15.6 ±0.3 | 6–26 | in band |
+| fouls per contact | 0 | 0.337 ±0.006 | 0.05–0.40 | in band |
+| cards/match | 0 | 1.074 ±0.094 | 0–5 | in band |
+| offsides/match | 0 (OFFSIDE stubbed) | 0.678 ±0.069 | 0–4 | in band |
+| restarts/match | 56.8 | 75.9 ±0.5 | 20–95 | in band |
+| dead-ball share | 0.157 | 0.226 ±0.002 | 0.05–0.45 | in band |
+| possession seconds | 9.36 | 9.327 ±0.073 | 9–16 | in band (at the edge) |
+| aerial duels/match | 0 | 21.5 ±3.0 | 1–20 | **out** (band is `est.`) |
+| watchdog firings | 0 | 0.660 ±0.072 | 0 | **out** |
+| passes/match | 226 | 227.3 ±1.6 | 140–190 | **out** |
+| possessions/match | 92 | 97.1 ±0.8 | 38–54 | **out** |
+| passes per possession | 2.47 | 2.360 ±0.026 | 3.0–4.4 | **out** |
+
+Seven rows out. Four of them — passes, possessions, chain length and the
+watchdog — are the possession structure, which 2.9 says is not a meaningful
+reference until items 6 and 7. The other three are new information: goals and
+shots are genuinely short, and `aerial_duels_per_match` at 21.5 is the crowding
+from 3.10 showing up as a number (its band is an estimate and the least
+trustworthy row here, but 21 aerial duels a match is not a bug in the band).
+
+The run cost 5,038 s of wall clock on 4 workers — **~40 core-seconds per match,
+~18× realtime** with event logging on. That is the number to plan against, not
+the 31× profiler figure.
 
 ## The goals target, and what it cost
 
@@ -93,48 +113,63 @@ rates. Those are inconsistent: 10–16 shots at a real conversion of 0.09–0.12
 1.0–1.9 goals, and the honest model measured 8.4 shots at 0.125 — 0.88 goals.
 
 **The goal total wins.** Conversion is now inflated by one explicit dial,
-`compression.conversion_inflation`, set to 3.0 in `configs/baseline.json`:
-matches land at 3.63 goals from 10.1 shots. The dial multiplies shot direction
-error and goalkeeper coverage by `1/sqrt(3)` each, so neither side of the duel
-carries the whole distortion, and it defaults to 1.0 so every scenario keeps
-measuring the real model.
+`compression.conversion_inflation`, set to 3.0 in `configs/baseline.json`.
+At 500 matches that buys **2.59 goals from 8.8 shots** — short of the band, and
+the eight-match reading of 3.63 that this file used to quote was noise. The dial
+multiplies shot direction error and goalkeeper coverage by `1/sqrt(3)` each, so
+neither side of the duel carries the whole distortion, and it defaults to 1.0 so
+every scenario keeps measuring the real model.
 
 What that cost, in full: `conversion`, `save_pct` and `shots_on_target_pct` moved
-from `preserved` to `targeted` (L2 9.2), keepers save 44% of shots on target
+from `preserved` to `targeted` (L2 9.2), keepers save 51% of shots on target
 against a real 70%, and item 3's shooting bands now describe the scenarios rather
 than a match. `plans/TRADE_REGISTER.md` records the magnitudes, the sensitivity
-sweep (the dial saturates just past 3× — 5.5 gives *fewer* goals), and what would
-let it be wound back: every 1.0× of chance density items 6, 7 and 9 deliver
-through shape and directness comes straight off this dial.
+sweep, and what would let it be wound back: every 1.0× of chance density items 6,
+7 and 9 deliver through shape and directness comes straight off this dial.
+
+**The dial is saturated, and `cal-45` measures it.** 120 matches at 4.5
+(confirmed by config hash `16f9a8c3`) give 3.167 goals against 3.0's 2.592 — and
+**8.775 shots against 8.838**, i.e. no extra chances at all, only a higher price
+per chance. 5.5 gives fewer goals still. So the remaining 0.6 goals cannot be
+bought; they have to be created. That is item 6 and 7's job, and it is the
+wind-back condition in `TRADE_REGISTER.md` stated from the other side.
 
 ## Known gaps
 
-1. **Pass completion (0.72 against 0.85–0.92).** Most failures are a receiver
-   meeting a ball a metre off-line rather than a wild pass — the interception
+1. **Pass completion (0.741 ±0.003 in a match, 0.710 in its own scenario,
+   against a band of 0.85–0.92).** Most failures are a receiver meeting a ball a
+   metre off-line rather than a wild pass — the interception
    point is recomputed on the decision tick (10 Hz) and the ball moves ~0.6 m
    between recomputes. A per-tick tracking pass was tried and made it worse
    (unstable lead estimate); the real fix belongs with item 6's commitment and
    timing work (6.5), where the receiving run is a first-class behaviour.
-2. **Shot volume is the thing actually missing** (10.1 per match, band 10–16,
-   and only in band because the dial's extra goals shorten possessions). The
-   conversion dial is standing in for chance creation, and it saturates: no
-   amount of it produces a fourth goal. Items 6 and 7 are the real fix.
-3. **Perf: 31× realtime against the 150× budget (1.10).** Baked config lookups,
-   a per-tick ball-path cache, a packed pressure buffer and a ground-roll table
-   took it from 22× to 31×. The remaining cost is spread across decisions,
-   locomotion and the integrator; the next lever is packed scratch buffers for
-   player state (1.10 lever 2). CI records the number every run.
+2. **Shot volume is the thing actually missing** (8.84 ±0.31 per match against a
+   band of 10–16 — the earlier "10.1, in band" was an eight-match reading). The
+   conversion dial is standing in for chance creation, and `cal-45` shows it
+   saturated: 4.5× buys 0.57 more goals and **zero** more shots. Items 6 and 7
+   are the only fix. This is now the top-priority gap, ahead of pass completion.
+3. **Perf: ~18× realtime measured over the gate batch, 31× on the profiler,
+   against a 150× budget (1.10).** Baked config lookups, a per-tick ball-path
+   cache, a packed pressure buffer and a ground-roll table
+   took it from 22× to 31× on the profiler. The gate batch, which is the number
+   that matters, ran at ~40 core-seconds per match — 84 minutes for 500 matches
+   on 4 cores. The remaining cost is spread across decisions, locomotion and the
+   integrator; the next lever is packed scratch buffers for player state (1.10
+   lever 2), worth perhaps 1.5×, not the 8× the budget is missing by. **L3 6.10.1
+   converts 150× from a gate into an aspiration and holds item 6 to a relative
+   budget instead** (no more than +50% per match). CI records the number every
+   run.
 4. **Long-range and pressured shooting convert slightly under band.** Both are
    within a factor of two and both move with the same two knobs
    (`kick.sigma_shot_per_m`, keeper coverage); left where the close and mid
    bands pass.
-5. **Watchdog: ~1 firing per match, target 0** (5.10). Down from ~20 after two
-   fixes: a ball already outside the lines is now given out (the "at rest on a
+5. **Watchdog: 0.66 ±0.07 firings per match, target 0** (5.10). Down from ~20
+   after two fixes: a ball already outside the lines is now given out (the "at rest on a
    line" deadlock from 2.7), and the watchdog is evaluated after out-of-play
    handling. The remainder are genuine long untouched stretches — a cleared ball
    nobody chases — and want item 6's off-ball work rather than another rule.
-6. **`fouls_per_contact` reads 0.33 against an estimated 0.05–0.30.** The
-   denominator here is our own contact population (`TACKLE` + `CHALLENGE`), not a
+6. **`fouls_per_contact` reads 0.337 ±0.006, inside the registry's 0.05–0.40.**
+   The denominator here is our own contact population (`TACKLE` + `CHALLENGE`), not a
    data provider's "duels", so the band is the least trustworthy number in the
    registry rather than the model being obviously wrong.
 
@@ -196,8 +231,11 @@ adopting one later is a config change plus a neutrality test.
 
 1. Batch runs clean, no crashes — **yes** (batch runner forks per core; smoke
    batches complete).
-2. Match statistics inside target bands — **partly**; see gaps 2 and 5.
-   `runs/reference-stub/` is frozen and committed.
+2. Match statistics inside target bands — **partly**, and less than an
+   eight-match batch suggested: 17 of 24 metrics in band over 500 matches, with
+   goals, shots, the watchdog, aerial duels and the three possession-structure
+   metrics out. See gaps 2 and 5. `runs/reference-stub/` and
+   `runs/reference-item5/` are frozen and committed.
 3. Every mechanic in the registry has a stub — **yes**, checked by CI.
 4. Starter scenarios run at all-stub pinning — **yes** for the ten implemented.
 4b. CI runs a full all-stub match every commit — **yes**.
@@ -209,3 +247,30 @@ adopting one later is a config change plus a neutrality test.
    `sim/` may not reference anything in `view/`.
 6. Replay from (seed, config, sha) reproduces bit-identically — **yes**, checked
    by CI via `Divergence.compare`.
+
+## Where item 6 starts
+
+Items 6 and 7 were expanded to L3 on 2026-08-18, which is the gate L1 set for
+them ("held at L2, expanded to L3 only once items 3–5 are real"). The expansion
+is written against `runs/reference-item5/` rather than against expectations, and
+it names two prerequisites that do not exist in the tree yet:
+
+- **The belief-fitting pipeline (L3 6.2).** `belief_source: true` is set on seven
+  scenarios and `tools/scenario_spec.gd:116` already rejects it above layer 4 —
+  but nothing consumes the flag. L3 6.2 adds a `sweep` block to the scenario
+  spec, two `fit_only` grid scenarios, `tools/fit_beliefs.gd`, and a CI staleness
+  check. Built first, because 6.3 and 6.4 both call it.
+- **The xT value grid (L3 6.4).** Only `XgSurface` exists, and it is a geometric
+  prior rather than a fitted value surface. L3 6.4 adds a seeded 16 × 10 grid,
+  `tools/fit_xt.gd`, and the freeze/refit protocol INVARIANT 9 requires.
+
+Two plan corrections come out of the expansion and are recorded here as well as
+in `level-3.md`:
+
+| Correction | Where |
+|---|---|
+| 150× realtime stops being a gate and becomes an aspiration; item 6 is held to a relative budget (≤ +50% per match) instead | L3 6.10.1, gap 3 above |
+| `Stream.BELIEF` and `Stream.OFF_BALL` added (`STREAM_COUNT` 15 → 17); appending leaves existing per-index seeds unchanged, and that claim is verified with `Divergence.compare` on the commit that adds them | L3 6.9 |
+
+Neither has been implemented. No item-6 code exists yet; the next commit is
+6.2's sweep support.

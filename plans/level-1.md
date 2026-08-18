@@ -59,7 +59,7 @@ A 3D football match simulation in Godot 4 where a full match lasts 12 minutes of
 
 ## Planning depth
 
-All ten items are expanded to L2; 1.7 to L3. **Items 6 and 7 are deliberately held at L2** and should be expanded to L3 only once items 3–5 are real. Their remaining questions — the shape-versus-opportunity weighting curve, the option set that produces football-looking play, commitment-window durations — have empirical answers that come from watching the simulation, not from planning. L3 detail written before then would be invented and discarded.
+All ten items are expanded to L2; 1.7, 6 and 7 to L3. **Items 6 and 7 were deliberately held at L2** until items 3–5 were real, because their remaining questions — the shape-versus-opportunity weighting curve, the option set that produces football-looking play, commitment-window durations — have empirical answers that come from watching the simulation, not from planning. Items 1–5 landed and were measured over a 500-match gate batch (`runs/reference-item5/`), and 6 and 7 were expanded on 2026-08-18 against those measurements. The three questions above are answered concretely in L3 6.3, 6.5 and 7.6 — as starting values with a named sweep and a target, which is the most a plan can honestly claim about a number that has to be tuned.
 
 ## Open questions
 

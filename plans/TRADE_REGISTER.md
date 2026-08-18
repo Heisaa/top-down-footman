@@ -30,12 +30,19 @@ pinning:
 
 | Metric | Dial 1.0 (honest model) | Dial 3.0 (shipped) | Band |
 |---|---|---|---|
-| goals per match | 0.88 | **3.63** | 3.2–3.8 (target met) |
+| goals per match | 0.88 | **3.63** | 3.2–3.8 (**not met** — see below) |
 | shots per match | 8.4 | 10.1 | 10–16 |
 | conversion | 0.125 | **0.357** | real football ≈ 0.10 |
 | shots on target | 0.435 | 0.633 | real ≈ 0.35 |
 | save % | 0.70 | **0.44** | real ≈ 0.70 |
 | xG per shot | 0.111 | 0.092 | unchanged, as expected: the xG surface is a property of shot positions, not of finishing |
+
+**Superseded at n=500.** Those dial-3.0 figures are eight-match readings and the
+goal one did not survive. `runs/reference-item5/` (500 matches, same config)
+measures **2.592 ±0.138 goals** from **8.838 ±0.309 shots**, conversion 0.308,
+save % 0.513. The target is *not* met: the traded quantity bought 1.7 goals, not
+2.75, and the entry below about saturation is the reason it cannot simply be
+turned up.
 
 So the traded quantity is **≈2.9× on conversion**, split evenly between the two
 sides of the duel: shot direction error is multiplied by `1/sqrt(3.0)` = 0.58,
@@ -46,6 +53,10 @@ and goalkeeper dive coverage, set position and off-line distance by the same
 
 A third batch at **5.5** was run as a sensitivity check, and it is worse, not
 better: conversion 0.368 (barely above 3.0's 0.357) but shots 7.6 and goals 2.5.
+A 120-match batch at **4.5** (`runs/cal-45/`, config hash `16f9a8c3`) puts a
+sharper number on it: 3.167 goals against 3.0's 2.592, from **8.775 shots against
+8.838** — a 50% larger dial delivers not one extra chance, only a higher price
+per chance, and it still falls short of the 3.2 floor.
 Conversion is bounded above by the on-target rate and by what rebounds do after a
 save, so past ~3× the dial stops buying goals and starts costing shot volume.
 That is the practical ceiling of this lever, and it is the reason the plan was

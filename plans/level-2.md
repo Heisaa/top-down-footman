@@ -810,6 +810,8 @@ Keep it cheap: one belief refresh per agent per decision tick, error sampled fro
 
 This item dominates the 1.10 budget, and the arithmetic decides an architectural question rather than a tuning one.
 
+**Correction after items 1–5 were measured (L3 6.10.1).** The 4.8 s per-match budget below assumed items 1–5 would fit inside it. They do not: the 500-match gate batch measured ~40 core-seconds per match, ~18× realtime against the 150× target. The architectural conclusion in this section is unaffected — factored `Reach` is still a requirement rather than an optimisation, and item 6's own cost is still ~6 s — but the budget item 6 is held to is now relative (no more than +50% per match against `runs/reference-item5/`), not absolute.
+
 Per match: 22 agents × 10 Hz × 720 s = **158k decisions**, × ~14 options = **2.2M option evaluations**, each testing reachability against several opponents → **~6.6M reachability queries per match**.
 
 | Approach | Cost per match | Against a 4.8 s budget |
