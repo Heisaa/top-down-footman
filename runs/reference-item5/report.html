@@ -1,0 +1,88 @@
+<!doctype html><meta charset='utf-8'><title>run comparison</title>
+<style>body{font:13px/1.5 system-ui,sans-serif;margin:2rem;color:#222}table{border-collapse:collapse;margin:1rem 0}th,td{padding:.3rem .6rem;border-bottom:1px solid #ddd;text-align:right}th:first-child,td:first-child{text-align:left}.moved{background:#fff4d6}.fail{color:#b00}.pass{color:#070}.under{color:#888}.viol{background:#ffe0e0}h2{margin-top:2rem}.bar{display:inline-block;height:9px;background:#69c}small{color:#666}</style>
+<h1>Run comparison</h1>
+<p><b>A</b> runs/reference-stub &nbsp; <b>B</b> runs/reference-item5 &nbsp; paired matches: 8</p>
+<p><small>{"config":"stub_baseline","config_hash":"faf930e1","git_sha":"nogit","matches":8.0,"pinning":"default=stub real=[BALL_PHYSICS, LOCOMOTION]","requested":8.0,"seed_base":1000.0,"tier":"smoke","wall_ms":233425.0,"workers":8.0}<br>{"config":"baseline","config_hash":"84ed20bd","git_sha":"4b02e46c94","matches":500.0,"pinning":"default=real real=[BALL_PHYSICS, LOCOMOTION, KICK, FIRST_TOUCH, DRIBBLE, HEADER, GK_HANDS, INTERCEPTION, TACKLE, SHIELD, GROUND_DUEL, AERIAL_DUEL, LOOSE_BALL, OFFSIDE, FOUL, RESTART]","requested":500.0,"seed_base":1000.0,"tier":"gate","wall_ms":5038196.0,"workers":4.0}</small></p>
+<h2>Metrics</h2><table><tr><th>metric</th><th>layer</th><th>class</th><th>A</th><th>B</th><th>delta</th><th>&plusmn;ci95</th><th>band</th><th>status</th></tr>
+<tr><td>aerial_duels_per_match</td><td>4</td><td>compressed</td><td>0.000</td><td>3.375</td><td>+3.375</td><td>5.078</td><td>[1.00, 20.00]</td><td class='pass'>PASS</td></tr>
+<tr class='moved'><td>cards_per_match <small>(not reference-valid)</small></td><td>5</td><td>compressed</td><td>0.000</td><td>1.000</td><td>+1.000</td><td>0.828</td><td>[0.00, 5.00]</td><td class='pass'>PASS</td></tr>
+<tr class='moved'><td>conversion</td><td>9</td><td>targeted</td><td>0.038</td><td>0.357</td><td>+0.319</td><td>0.110</td><td>[0.28, 0.45]</td><td class='pass'>PASS</td></tr>
+<tr class='moved'><td>dead_ball_share</td><td>5</td><td>compressed</td><td>0.157</td><td>0.234</td><td>+0.077</td><td>0.023</td><td>[0.05, 0.45]</td><td class='pass'>PASS</td></tr>
+<tr><td>deflection_rate</td><td>3</td><td>preserved</td><td>0.081</td><td>0.067</td><td>-0.013</td><td>0.017</td><td>[0.02, 0.18]</td><td class='pass'>PASS</td></tr>
+<tr class='moved'><td>fouls_per_contact <small>(not reference-valid)</small></td><td>5</td><td>preserved</td><td>0.000</td><td>0.354</td><td>+0.354</td><td>0.050</td><td>[0.05, 0.40]</td><td class='pass'>PASS</td></tr>
+<tr class='moved'><td>fouls_per_match <small>(not reference-valid)</small></td><td>5</td><td>compressed</td><td>0.000</td><td>17.000</td><td>+17.000</td><td>2.343</td><td>[6.00, 26.00]</td><td class='pass'>PASS</td></tr>
+<tr class='moved'><td>goals_per_match</td><td>9</td><td>targeted</td><td>0.375</td><td>3.625</td><td>+3.250</td><td>1.157</td><td>[3.20, 3.80]</td><td class='under'>UNDERPOWERED</td></tr>
+<tr><td>interceptions_per_match</td><td>4</td><td>compressed</td><td>43.625</td><td>37.375</td><td>-6.250</td><td>7.026</td><td>[4.00, 55.00]</td><td class='pass'>PASS</td></tr>
+<tr class='moved'><td>offsides_per_match <small>(not reference-valid)</small></td><td>5</td><td>compressed</td><td>0.000</td><td>0.750</td><td>+0.750</td><td>0.490</td><td>[0.00, 4.00]</td><td class='pass'>PASS</td></tr>
+<tr class='moved'><td>pass_completion <small>(not reference-valid)</small></td><td>3</td><td>preserved</td><td>0.719</td><td>0.756</td><td>+0.037</td><td>0.036</td><td>[0.70, 0.86]</td><td class='pass'>PASS</td></tr>
+<tr><td>passes_per_match <small>(not reference-valid)</small></td><td>7</td><td>compressed</td><td>226.375</td><td>241.250</td><td>+14.875</td><td>18.362</td><td>[140.00, 190.00]</td><td class='fail'>FAIL</td></tr>
+<tr><td>passes_per_possession <small>(not reference-valid)</small></td><td>7</td><td>compressed</td><td>2.467</td><td>2.668</td><td>+0.201</td><td>0.271</td><td>[3.00, 4.40]</td><td class='fail'>FAIL</td></tr>
+<tr><td>possession_seconds <small>(not reference-valid)</small></td><td>7</td><td>compressed</td><td>9.362</td><td>9.954</td><td>+0.591</td><td>0.644</td><td>[9.00, 16.00]</td><td class='pass'>PASS</td></tr>
+<tr><td>possessions_per_match <small>(not reference-valid)</small></td><td>7</td><td>compressed</td><td>91.875</td><td>91.000</td><td>-0.875</td><td>5.827</td><td>[38.00, 54.00]</td><td class='fail'>FAIL</td></tr>
+<tr class='moved'><td>restarts_per_match</td><td>5</td><td>compressed</td><td>56.750</td><td>78.000</td><td>+21.250</td><td>5.830</td><td>[20.00, 95.00]</td><td class='pass'>PASS</td></tr>
+<tr class='moved'><td>save_pct</td><td>9</td><td>targeted</td><td>0.939</td><td>0.438</td><td>-0.501</td><td>0.152</td><td>[0.32, 0.62]</td><td class='pass'>PASS</td></tr>
+<tr class='moved'><td>saves_per_match</td><td>3</td><td>compressed</td><td>5.000</td><td>2.750</td><td>-2.250</td><td>1.096</td><td>[2.00, 6.00]</td><td class='pass'>PASS</td></tr>
+<tr><td>shots_on_target_pct</td><td>9</td><td>targeted</td><td>0.587</td><td>0.633</td><td>+0.045</td><td>0.161</td><td>[0.48, 0.75]</td><td class='pass'>PASS</td></tr>
+<tr><td>shots_per_match</td><td>3</td><td>compressed</td><td>9.625</td><td>10.125</td><td>+0.500</td><td>3.009</td><td>[10.00, 16.00]</td><td class='pass'>PASS</td></tr>
+<tr class='moved'><td>tackles_per_match</td><td>4</td><td>compressed</td><td>14.500</td><td>21.500</td><td>+7.000</td><td>2.671</td><td>[8.00, 40.00]</td><td class='pass'>PASS</td></tr>
+<tr class='moved'><td>touches_per_match</td><td>4</td><td>diagnostic</td><td>450.500</td><td>399.375</td><td>-51.125</td><td>50.726</td><td>[250.00, 700.00]</td><td class='pass'>PASS</td></tr>
+<tr><td>watchdog_firings</td><td>2</td><td>diagnostic</td><td>0.000</td><td>0.125</td><td>+0.125</td><td>0.245</td><td>[0.00, 0.00]</td><td class='under'>UNDERPOWERED</td></tr>
+<tr><td>xg_per_shot</td><td>3</td><td>preserved</td><td>0.088</td><td>0.092</td><td>+0.004</td><td>0.032</td><td>[0.08, 0.14]</td><td class='pass'>PASS</td></tr>
+</table>
+<h2>Distributions (run B)</h2>
+<h3>goals_per_match <small>(A mean 0.38, B mean 2.59)</small></h3><table>
+<tr><td>0.00</td><td><span class='bar' style='width:38px'></span> 31</td></tr>
+<tr><td>0.67</td><td><span class='bar' style='width:113px'></span> 92</td></tr>
+<tr><td>1.33</td><td><span class='bar' style='width:0px'></span> 0</td></tr>
+<tr><td>2.00</td><td><span class='bar' style='width:180px'></span> 146</td></tr>
+<tr><td>2.67</td><td><span class='bar' style='width:130px'></span> 106</td></tr>
+<tr><td>3.33</td><td><span class='bar' style='width:0px'></span> 0</td></tr>
+<tr><td>4.00</td><td><span class='bar' style='width:90px'></span> 73</td></tr>
+<tr><td>4.67</td><td><span class='bar' style='width:32px'></span> 26</td></tr>
+<tr><td>5.33</td><td><span class='bar' style='width:0px'></span> 0</td></tr>
+<tr><td>6.00</td><td><span class='bar' style='width:17px'></span> 14</td></tr>
+<tr><td>6.67</td><td><span class='bar' style='width:9px'></span> 8</td></tr>
+<tr><td>7.33</td><td><span class='bar' style='width:4px'></span> 4</td></tr>
+</table>
+<h3>shots_per_match <small>(A mean 9.62, B mean 8.84)</small></h3><table>
+<tr><td>1.00</td><td><span class='bar' style='width:9px'></span> 7</td></tr>
+<tr><td>2.92</td><td><span class='bar' style='width:56px'></span> 40</td></tr>
+<tr><td>4.83</td><td><span class='bar' style='width:119px'></span> 84</td></tr>
+<tr><td>6.75</td><td><span class='bar' style='width:180px'></span> 127</td></tr>
+<tr><td>8.67</td><td><span class='bar' style='width:130px'></span> 92</td></tr>
+<tr><td>10.58</td><td><span class='bar' style='width:110px'></span> 78</td></tr>
+<tr><td>12.50</td><td><span class='bar' style='width:58px'></span> 41</td></tr>
+<tr><td>14.42</td><td><span class='bar' style='width:24px'></span> 17</td></tr>
+<tr><td>16.33</td><td><span class='bar' style='width:15px'></span> 11</td></tr>
+<tr><td>18.25</td><td><span class='bar' style='width:1px'></span> 1</td></tr>
+<tr><td>20.17</td><td><span class='bar' style='width:1px'></span> 1</td></tr>
+<tr><td>22.08</td><td><span class='bar' style='width:1px'></span> 1</td></tr>
+</table>
+<h3>passes_per_match <small>(A mean 226.38, B mean 227.30)</small></h3><table>
+<tr><td>162.00</td><td><span class='bar' style='width:1px'></span> 1</td></tr>
+<tr><td>172.08</td><td><span class='bar' style='width:4px'></span> 3</td></tr>
+<tr><td>182.17</td><td><span class='bar' style='width:7px'></span> 5</td></tr>
+<tr><td>192.25</td><td><span class='bar' style='width:31px'></span> 20</td></tr>
+<tr><td>202.33</td><td><span class='bar' style='width:116px'></span> 74</td></tr>
+<tr><td>212.42</td><td><span class='bar' style='width:167px'></span> 106</td></tr>
+<tr><td>222.50</td><td><span class='bar' style='width:180px'></span> 114</td></tr>
+<tr><td>232.58</td><td><span class='bar' style='width:120px'></span> 76</td></tr>
+<tr><td>242.67</td><td><span class='bar' style='width:94px'></span> 60</td></tr>
+<tr><td>252.75</td><td><span class='bar' style='width:28px'></span> 18</td></tr>
+<tr><td>262.83</td><td><span class='bar' style='width:25px'></span> 16</td></tr>
+<tr><td>272.92</td><td><span class='bar' style='width:11px'></span> 7</td></tr>
+</table>
+<h3>possessions_per_match <small>(A mean 91.88, B mean 97.14)</small></h3><table>
+<tr><td>75.00</td><td><span class='bar' style='width:16px'></span> 10</td></tr>
+<tr><td>79.33</td><td><span class='bar' style='width:30px'></span> 19</td></tr>
+<tr><td>83.67</td><td><span class='bar' style='width:48px'></span> 30</td></tr>
+<tr><td>88.00</td><td><span class='bar' style='width:131px'></span> 81</td></tr>
+<tr><td>92.33</td><td><span class='bar' style='width:149px'></span> 92</td></tr>
+<tr><td>96.67</td><td><span class='bar' style='width:180px'></span> 111</td></tr>
+<tr><td>101.00</td><td><span class='bar' style='width:128px'></span> 79</td></tr>
+<tr><td>105.33</td><td><span class='bar' style='width:61px'></span> 38</td></tr>
+<tr><td>109.67</td><td><span class='bar' style='width:32px'></span> 20</td></tr>
+<tr><td>114.00</td><td><span class='bar' style='width:25px'></span> 16</td></tr>
+<tr><td>118.33</td><td><span class='bar' style='width:3px'></span> 2</td></tr>
+<tr><td>122.67</td><td><span class='bar' style='width:3px'></span> 2</td></tr>
+</table>

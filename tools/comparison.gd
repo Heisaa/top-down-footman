@@ -117,6 +117,7 @@ static func is_neutral(cmp: Dictionary) -> bool:
 static func render_text(cmp: Dictionary) -> String:
 	var lines := PackedStringArray()
 	lines.append("--- comparison: %s -> %s (%d paired matches) ---" % [cmp["a"], cmp["b"], cmp["paired"]])
+	lines.append(_provenance(cmp))
 	lines.append("%-26s %9s %9s %9s %9s %-11s %s" % ["metric", "a", "b", "delta", "+-ci95", "class", "flag"])
 	var ids: Array = cmp["metrics"].keys()
 	ids.sort()
@@ -141,6 +142,27 @@ static func render_text(cmp: Dictionary) -> String:
 				v["metric"], v["owner_layer"], v["delta"], v["ci95"], v["why"]])
 	lines.append("")
 	lines.append("neutral (no preserved metric moved): %s" % str(is_neutral(cmp)))
+	return "\n".join(lines)
+
+## What the two runs were made against. The value grid (6.4.3) is the entry that
+## has to be printed rather than merely stored: two runs fitted against different
+## grids are not a controlled comparison, and every metric below would still look
+## perfectly reasonable.
+static func _provenance(cmp: Dictionary) -> String:
+	var ma: Dictionary = cmp["a_manifest"]
+	var mb: Dictionary = cmp["b_manifest"]
+	var lines := PackedStringArray()
+	for pair in [["a", ma], ["b", mb]]:
+		var m: Dictionary = pair[1]
+		lines.append("  %s  config %s  grid %s  sha %s  pinning %s" % [
+			pair[0], m.get("config_hash", "?"), m.get("xt_table", "?"),
+			m.get("git_sha", "?"), m.get("pinning", "?")])
+	var ga := String(ma.get("xt_table", "?"))
+	var gb := String(mb.get("xt_table", "?"))
+	if ga != gb:
+		lines.append("  NOTE: different value grids (%s vs %s) — not a controlled comparison (6.4.3)" % [ga, gb])
+	if String(ma.get("pinning", "?")) != String(mb.get("pinning", "?")):
+		lines.append("  NOTE: different pinnings — read every row against INVARIANT 8")
 	return "\n".join(lines)
 
 static func _mean(v: Array[float]) -> float:

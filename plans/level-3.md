@@ -943,7 +943,7 @@ trade register.
 | Belief refresh (6.9) | ~0.4 s | 1.3M draws |
 | Off-ball candidates (6.6) | ~2.0 s | 8 candidates, cheaper each than an on-ball option |
 | Marking assignment (6.7.2) | ~0.1 s | 121 pairs × 2 teams × 720 s |
-| Value grid lookups | ~0.2 s | array index + bilinear |
+| Value grid lookups | ~0.2 s | array index, per cell (6.4.1 scores cells, not interpolated points) |
 | **Total** | **~6.0 s** | against ~40 s today → **+15%** |
 
 The relative budget is comfortable. The absolute one is not, and the difference

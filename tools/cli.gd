@@ -122,6 +122,11 @@ static func load_config(args: Dictionary) -> SimConfig:
 		cfg.seed = i(args, "seed")
 	if args.has("urgency"):
 		cfg.set_val("restart.urgency", f(args, "urgency", 1.0))
+	# 6.4.3: `--xt seed` is the named way back to the hand-entered grid when a
+	# fitted one is suspect, without editing a config file to get there
+	if args.has("xt"):
+		var xt := s(args, "xt")
+		cfg.set_val("ai.xt_table", xt if xt.begins_with("xt_") else "xt_%s" % xt)
 	# --set key=value (repeatable via commas) overrides any tunable from the CLI:
 	# the tuning loop wants this constantly and editing JSON for each step is worse
 	if args.has("set"):
