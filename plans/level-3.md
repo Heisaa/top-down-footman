@@ -837,6 +837,19 @@ item 6: ≤ 7. After item 7: 5–6. This is the single number that says whether 
 "22 players chasing the ball" failure has been fixed, and it costs one loop per
 tick to compute.
 
+**Corrected once it was measured.** The mean is *not* 8–10 — on the item-5
+reference it is ~4.4, and the count reaches 8 in only ~6% of live ticks. A mean
+over 54,000 ticks and an impression from stills are different statistics, so the
+registry carries **both**: `players_within_15m` and `crowded_tick_share` (the
+share of live ticks at 8 or more). The pair is the honest instrument; the mean
+alone would have quietly contradicted 3.10 with no way to tell which reading was
+wrong.
+
+This changes what the off-ball work is aiming at. Below the 5–6 band, the
+instruction is not "spread out" but "be in the right places" — the crowding is
+episodic, concentrated in the moments the stills caught, and 6.6/6.7 are judged
+on the peak share as much as on the mean.
+
 ### 6.8 Goalkeeper positioning
 
 #### 6.8.1 Position
@@ -1022,9 +1035,15 @@ event-data-derived numbers.
 
 #### 6.11.3 Metrics added
 
-`players_within_15m` (diagnostic, target ≤ 7 after item 6), `intent_conversion`
-(diagnostic, no band initially), `possession_to_shot_rate` (= 7.10's `r`,
-diagnostic until item 7 gives it a band).
+`players_within_15m` (diagnostic, target ≤ 7 after item 6), `crowded_tick_share`
+(diagnostic, band `est.`, added alongside it for the reason in 6.7.4),
+`intent_conversion` (diagnostic, no band initially), `possession_to_shot_rate`
+(= 7.10's `r`, diagnostic until item 7 gives it a band).
+
+The first three of those are in and measured on the item-5 reference.
+`intent_conversion` cannot be: it is the gap between `Decision.kind == PASS` and
+a `PASS` event, and no decisions are recorded until `ON_BALL_DECISION` is real.
+It arrives with step 5.
 
 #### 6.11.4 Exit criteria
 

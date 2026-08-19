@@ -298,4 +298,78 @@ six matches exactly. The `baseline` config hash moves from `84ed20bd` to
 `99237027` because a literal became a tunable — a hash change with no output
 change, which is precisely the case that tool exists to tell apart.
 
-The xT value grid (6.4) is next.
+### What 6.4 built
+
+- `sim/ai/tables/xt_seed.json` — a 16 x 10 hand-entered prior. Its *magnitudes*
+  are the characteristic values of the public xT surfaces (~0.004 on your own
+  goal line, ~0.018 at halfway, ~0.09 at the edge of the box, ~0.25 in the goal
+  mouth); the interpolation between those anchors is ours, and the file says so
+  rather than claiming to be a transcription of one published grid.
+- `sim/ai/value.gd` — cell lookup in attack-normalised coordinates, so one table
+  serves both teams and `xt_opp` is a coordinate flip rather than a second table.
+  Per cell, not interpolated: 6.4.2 sizes 16 x 10 for *ranking* options, and the
+  plan's cost table has been corrected to match (it costed a bilinear read).
+- `tools/fit_xt.gd` — the fit, and `--compare a b` against 6.4.3's 5% tolerance.
+- The wiring that makes the freeze real: `ai.xt_table` names one grid, the
+  context loads it at tick 0, and the batch manifest, the event-log header and
+  the paired-comparison banner all record it. A comparison between two runs made
+  against different grids now says so out loud, which is the one case where every
+  metric row still looks reasonable and the comparison means nothing.
+- CI checks shape, probabilities, and the attack-normalised *frame* — a grid read
+  in the wrong direction returns plausible numbers while the agent quietly
+  attacks its own goal.
+
+**The reference had to be re-run to fit from it.** `runs/reference-item5/` was
+frozen without event logs, and 6.4.2 fits from `POSSESSION_START` events. It
+reproduces bit-identically, so the logs were regenerated at the same seed base —
+and that re-run was also the moment to add the crowding diagnostic below, since a
+per-tick spatial statistic is exactly what a log cannot recover afterwards.
+
+### What 6.4 measured
+
+*(pending the refit)*
+
+### Item 6, step 3: the infrastructure, none of it wired to a caller yet
+
+`Stream.BELIEF` and `Stream.OFF_BALL` are in (`STREAM_COUNT` 15 -> 17), the
+`Decision` record (6.1.2) hangs off `PlayerState` and is snapshotted,
+`chase_point` has moved to `sim/ai/pursuit.gd` unchanged (6.1.1), and
+`Perception` (6.9) exists with its once-per-tick cache. Bit-identical on the
+reference seeds, which is the checkpoint 6.11.1 asks for on the stream append.
+
+Two things came out of it worth recording:
+
+- **The belief-table fingerprint had a hole.** It watched `sim/match/decisions.gd`
+  but knew nothing about `sim/ai/`, so moving `chase_point` would have changed
+  what the fitting scenarios do without marking either table stale.
+  `sim/ai/pursuit.gd` is now a declared source — which is why both tables read
+  stale today, and they are refitted below.
+- **L3 6.9's signature for `Perception.believed_position` could not be
+  implemented as written** (`observer, target, tick`): the draw needs
+  `Stream.BELIEF` and the once-per-tick cache needs somewhere per-context to
+  live, since two matches in one process must not disturb each other. The plan
+  now carries the corrected signature and the reason.
+
+The same isolation problem was found and fixed in `Value`, which had held the
+active grid in a static. `Divergence.compare` runs two contexts side by side in
+one process specifically so two configs can be compared — and comparing two
+value grids is something 6.4.3's refit protocol asks for directly.
+
+### The crowding number, and what it says about the 3.10 read
+
+6.7.4 asks for `players_within_15m` on the item-5 reference *before* item 6
+changes anything. It is in the registry with 6.11.3's `possession_to_shot_rate`,
+and with one metric the plan did not ask for: `crowded_tick_share`, the share of
+live ticks where the count reaches 8.
+
+The pair exists because the mean did not confirm the complaint. On seed 1000 the
+mean count is **4.43** against 3.10's still-frame read of "eight to ten players
+routinely within about fifteen metres", and the count reaches 8 in **5.6%** of
+live ticks. Both readings can be true — a mean over 54,000 ticks and an
+impression from stills are different statistics — but only measuring both says
+which, and a single mean would have quietly contradicted the qualitative finding
+with no way to tell who was right. The 500-match numbers are in the table below.
+
+Note what the mean being 4.4 implies if it holds up: it is *below* 7.10.1's 5-6
+band, so item 6's off-ball job is not only "de-crowd the ball" — it is putting
+players in the right places, which is a different instruction.
