@@ -6,6 +6,9 @@ extends RefCounted
 
 var cfg: SimConfig
 var rng: RngBank
+## The value grid this run scores against (6.4). Per context, not static: two
+## worlds in one process may legitimately carry different grids.
+var xt_cells: PackedFloat32Array = PackedFloat32Array()
 var world: WorldState
 var log: EventLog
 var mset: MechanicSet
@@ -21,9 +24,28 @@ var goal_scored: bool = false
 var pending_pass: Dictionary = {}
 var pending_shot: Dictionary = {}
 
+## Perception cache (6.9): one believed position and velocity per observer per
+## target, refreshed at most once per tick per pair. It lives here rather than in
+## a static so two matches in one process cannot disturb each other, and it is
+## scratch — never snapshotted, because a rewind re-observes rather than
+## remembering what it used to believe.
+var belief_pos: PackedVector3Array = PackedVector3Array()
+var belief_vel: PackedVector3Array = PackedVector3Array()
+var belief_tick: PackedInt32Array = PackedInt32Array()
+
 ## Diagnostics that batch metrics read directly rather than from the event log.
 var watchdog_firings: int = 0
 var ticks_run: int = 0
+## Crowding around the ball (6.7.4): summed over LIVE ticks, divided at the end.
+## The 3.10 read found 8-10 players inside 15 m of the ball by eye; this is that
+## observation as a number, measured on the item-5 reference BEFORE item 6
+## changes anything, which is the only way it can be a before-and-after.
+var crowd_sum: float = 0.0
+var crowd_ticks: int = 0
+## ...and the share of live ticks where that count reaches 8, because the mean and
+## the still-frame read are different statistics and 3.10's complaint was about
+## the second one.
+var crowd_peak_ticks: int = 0
 
 static func make(cfg_: SimConfig, seed_: int, git_sha: String = "") -> SimContext:
 	var c := SimContext.new()
@@ -35,11 +57,16 @@ static func make(cfg_: SimConfig, seed_: int, git_sha: String = "") -> SimContex
 	c.log.set_header(cfg_, seed_, git_sha)
 	c.mset = MechanicSet.resolve(cfg_.pinning)
 	c.referee = Referee.new()
+	var pairs := WorldState.PLAYER_COUNT * WorldState.PLAYER_COUNT
+	c.belief_pos.resize(pairs)
+	c.belief_vel.resize(pairs)
+	c.belief_tick.resize(pairs)
+	c.belief_tick.fill(-1)
 	# 6.4.3: one grid, named by the config, loaded once at the top of a run and
 	# frozen for its duration. Loading here rather than lazily in the first
 	# decision means a missing or misshapen grid is an error at tick 0, not a
 	# silently-zero value surface 40 minutes into a batch.
-	Value.use(cfg_.s("ai.xt_table"))
+	c.xt_cells = Value.load_cells(cfg_.s("ai.xt_table"))
 	return c
 
 func clear_tick_scratch() -> void:

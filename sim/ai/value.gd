@@ -28,23 +28,19 @@ const NX := 16
 const NZ := 10
 const CELL_COUNT := NX * NZ
 
+## Name -> cells. The CACHE is static and that is safe, because a loaded grid is
+## immutable; the ACTIVE grid is not static, it hangs off SimContext. Divergence
+## runs two contexts side by side in one process specifically to compare two
+## configs, and comparing two value grids is a thing someone will want to do —
+## a static "current grid" would quietly give both worlds the same one.
 static var _tables: Dictionary = {}
-static var _active: String = ""
-static var _cells: PackedFloat32Array = PackedFloat32Array()
 
-## Called once per run from SimContext.make, with the name the config carries.
-## Loading is idempotent and cached; a run never changes grid halfway through.
-static func use(name: String) -> void:
-	if name == _active:
-		return
-	_cells = _load(name)
-	_active = name
+## Loaded once per run by SimContext.make, from the name the config carries.
+static func load_cells(name: String) -> PackedFloat32Array:
+	return _load(name)
 
-static func active() -> String:
-	return _active
-
-static func ready() -> bool:
-	return _cells.size() == CELL_COUNT
+static func ready(cells: PackedFloat32Array) -> bool:
+	return cells.size() == CELL_COUNT
 
 ## Cell index of a point, in the attacking team's own frame.
 static func cell_of(pos: Vector3, attacking_team: int) -> int:
@@ -60,26 +56,26 @@ static func cell_of(pos: Vector3, attacking_team: int) -> int:
 ## Value of holding the ball at `pos` to the team attacking in `attacking_team`'s
 ## direction. Zero when no grid is loaded, so a missing table makes every option
 ## score the same rather than silently preferring one.
-static func xt(pos: Vector3, attacking_team: int) -> float:
-	if _cells.size() != CELL_COUNT:
+static func xt(ctx: SimContext, pos: Vector3, attacking_team: int) -> float:
+	if ctx.xt_cells.size() != CELL_COUNT:
 		return 0.0
-	return _cells[cell_of(pos, attacking_team)]
+	return ctx.xt_cells[cell_of(pos, attacking_team)]
 
 ## The same point read in the opponent's attacking direction: what a turnover
 ## here would hand them.
-static func xt_opp(pos: Vector3, attacking_team: int) -> float:
-	return xt(pos, 1 - attacking_team)
+static func xt_opp(ctx: SimContext, pos: Vector3, attacking_team: int) -> float:
+	return xt(ctx, pos, 1 - attacking_team)
 
 ## 6.4.1. `p` is the agent's belief that the option arrives; `target` where the
 ## ball ends up if it does; `here` where it is now, which HOLD is scored against.
 ##
 ## The turnover term is read in the opponent's direction at the TARGET, because
 ## that is where the ball is when it is lost.
-static func score_option(p: float, target: Vector3, attacking_team: int,
-		lambda_turnover_: float) -> float:
+static func score_option(ctx: SimContext, p: float, target: Vector3,
+		attacking_team: int, lambda_turnover_: float) -> float:
 	var pc := clampf(p, 0.0, 1.0)
-	return pc * xt(target, attacking_team) \
-		- (1.0 - pc) * lambda_turnover_ * xt_opp(target, attacking_team)
+	return pc * xt(ctx, target, attacking_team) \
+		- (1.0 - pc) * lambda_turnover_ * xt_opp(ctx, target, attacking_team)
 
 ## Risk appetite. `momentum_mult` is 1.0 until item 9 lands MOMENTUM; the hook
 ## exists now so 9.7 does not have to reach into item 6 later (the 7.9 contract,
@@ -87,14 +83,10 @@ static func score_option(p: float, target: Vector3, attacking_team: int,
 static func lambda_turnover(aggression01: float, momentum_mult: float = 1.0) -> float:
 	return (1.30 - 0.60 * clampf(aggression01, 0.0, 1.0)) * momentum_mult
 
-## Test and tool hook. Returns a copy so nothing can write through it.
-static func cells() -> PackedFloat32Array:
-	return _cells.duplicate()
-
+## Test hook: forget what is loaded, so a regenerated grid is picked up without
+## restarting the process.
 static func reset() -> void:
 	_tables.clear()
-	_active = ""
-	_cells = PackedFloat32Array()
 
 static func _load(name: String) -> PackedFloat32Array:
 	if _tables.has(name):

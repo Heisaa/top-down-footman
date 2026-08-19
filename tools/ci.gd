@@ -145,8 +145,10 @@ func _check_value_grid() -> void:
 ## returns plausible numbers, and the agent quietly attacks its own goal. A
 ## rotation and two boxes pin it down.
 func _check_value_frame() -> void:
-	Value.use("xt_seed")
-	if not Value.ready():
+	var cfg := SimConfig.new()
+	cfg.set_val("ai.xt_table", "xt_seed")
+	var ctx := SimContext.make(cfg, 1, "")
+	if not Value.ready(ctx.xt_cells):
 		failures.append("value grid xt_seed did not load")
 		return
 	var p := Vector3(10.0, 0.0, 20.0)
@@ -158,12 +160,10 @@ func _check_value_frame() -> void:
 	for team in [0, 1]:
 		var att := their_box if team == 0 else own_box
 		var def := own_box if team == 0 else their_box
-		if Value.xt(att, team) <= Value.xt(def, team):
+		if Value.xt(ctx, att, team) <= Value.xt(ctx, def, team):
 			failures.append("value grid frame: team %d values its own box at least as highly as the one it attacks" % team)
-		if absf(Value.xt(att, team) - Value.xt_opp(def, team)) > 1e-6:
+		if absf(Value.xt(ctx, att, team) - Value.xt_opp(ctx, def, team)) > 1e-6:
 			failures.append("value grid frame: xt_opp is not the same point read in the other direction (team %d)" % team)
-	# leave the grid the config names loaded, not the probe
-	Value.use(SimConfig.load_file("res://configs/baseline.json").s("ai.xt_table"))
 
 # --- 1. determinism lint -----------------------------------------------------
 
