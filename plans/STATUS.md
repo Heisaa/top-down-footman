@@ -437,8 +437,13 @@ Two things came out of it worth recording:
 - **The belief-table fingerprint had a hole.** It watched `sim/match/decisions.gd`
   but knew nothing about `sim/ai/`, so moving `chase_point` would have changed
   what the fitting scenarios do without marking either table stale.
-  `sim/ai/pursuit.gd` is now a declared source — which is why both tables read
-  stale today, and they are refitted below.
+  `sim/ai/pursuit.gd` is now a declared source, which marked both tables stale,
+  and both were refitted. **Every cell came back identical** — 100,800 trials
+  reproducing all 672 cells exactly, with only `git_sha` and `source_fingerprint`
+  changed. That is the proof the move was text-only, and it is a stronger one
+  than reading the diff. The refit took 18.8 minutes on four cores (686 s for
+  `pass_grid`, 438 s for `shot_grid`), which clears 6.11.4's exit criterion 6 by
+  a minute — with the caveat above about how much the machine moves that number.
 - **L3 6.9's signature for `Perception.believed_position` could not be
   implemented as written** (`observer, target, tick`): the draw needs
   `Stream.BELIEF` and the once-per-tick cache needs somewhere per-context to

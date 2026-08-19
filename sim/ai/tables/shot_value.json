@@ -920,9 +920,9 @@
     0.02
   ],
   "flagged": 0,
-  "git_sha": "7a48fbae2b+dirty",
+  "git_sha": "9eb17f681a+dirty",
   "seed_base": 7000,
-  "source_fingerprint": "d1c6b09",
+  "source_fingerprint": "a8e95a40",
   "spec": "shot_grid",
   "table": "shot_value",
   "trials_per_cell": 150

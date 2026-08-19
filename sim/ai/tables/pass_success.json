@@ -1209,9 +1209,9 @@
     0.1867
   ],
   "flagged": 0,
-  "git_sha": "7a48fbae2b+dirty",
+  "git_sha": "9eb17f681a",
   "seed_base": 7000,
-  "source_fingerprint": "ee3556a3",
+  "source_fingerprint": "a047059a",
   "spec": "pass_grid",
   "table": "pass_success",
   "trials_per_cell": 150
