@@ -13,6 +13,7 @@ func set_header(cfg: SimConfig, seed_used: int, git_sha: String) -> void:
 		"seed": seed_used,
 		"config": cfg.config_name,
 		"config_hash": cfg.content_hash(),
+		"xt_table": cfg.s("ai.xt_table"),
 		"pinning": cfg.pinning.describe(),
 		"git_sha": git_sha,
 		"match_ticks": cfg.match_ticks,

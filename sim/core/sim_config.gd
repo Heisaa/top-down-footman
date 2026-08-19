@@ -149,6 +149,15 @@ const DEFAULTS := {
 	# Match configs set it; see plans/TRADE_REGISTER.md for the magnitude.
 	"compression.conversion_inflation": 1.0,
 
+	# --- agent value grid (L3 6.4) ---
+	# The xT surface the agent scores options against, by table name under
+	# sim/ai/tables/. It is FROZEN for the duration of an item's work and refitted
+	# only at item boundaries (INVARIANT 9): a value grid that moves while you tune
+	# makes every measurement chase itself. The name is recorded in every run
+	# manifest next to config_hash, because two runs fitted against different grids
+	# are not comparable and nothing else in the system would notice.
+	"ai.xt_table": "xt_seed",
+
 	# --- roster generation ---
 	"setup.attr_mean": 62.0,
 	"setup.attr_sd": 9.0,
@@ -256,6 +265,9 @@ func i(key: String) -> int:
 
 func b(key: String) -> bool:
 	return bool(tunables[key])
+
+func s(key: String) -> String:
+	return String(tunables[key])
 
 func set_val(key: String, v: Variant) -> void:
 	tunables[key] = v

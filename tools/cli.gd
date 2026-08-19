@@ -134,7 +134,9 @@ static func load_config(args: Dictionary) -> SimConfig:
 				push_error("unknown tunable: %s" % key)
 				continue
 			var raw := kv[1].strip_edges()
-			if raw == "true" or raw == "false":
+			if typeof(SimConfig.DEFAULTS[key]) == TYPE_STRING:
+				cfg.set_val(key, raw)
+			elif raw == "true" or raw == "false":
 				cfg.set_val(key, raw == "true")
 			else:
 				cfg.set_val(key, float(raw))

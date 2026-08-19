@@ -35,6 +35,11 @@ static func make(cfg_: SimConfig, seed_: int, git_sha: String = "") -> SimContex
 	c.log.set_header(cfg_, seed_, git_sha)
 	c.mset = MechanicSet.resolve(cfg_.pinning)
 	c.referee = Referee.new()
+	# 6.4.3: one grid, named by the config, loaded once at the top of a run and
+	# frozen for its duration. Loading here rather than lazily in the first
+	# decision means a missing or misshapen grid is an error at tick 0, not a
+	# silently-zero value surface 40 minutes into a batch.
+	Value.use(cfg_.s("ai.xt_table"))
 	return c
 
 func clear_tick_scratch() -> void:

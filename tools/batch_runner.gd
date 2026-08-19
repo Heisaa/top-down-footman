@@ -119,6 +119,10 @@ func _run_parent(args: Dictionary) -> void:
 		"seed_base": seed_base,
 		"config": cfg.config_name,
 		"config_hash": cfg.content_hash(),
+		# 6.4.3: a run whose manifest does not name its value grid is not a
+		# reference — two runs fitted against different grids are not comparable,
+		# and nothing else in the system would notice.
+		"xt_table": cfg.s("ai.xt_table"),
 		"pinning": cfg.pinning.describe(),
 		"git_sha": Cli.git_sha(),
 		"wall_ms": wall,
