@@ -95,7 +95,7 @@ Means with 95% CI half-widths, 500 matches:
 | restarts/match | 56.8 | 75.9 ±0.5 | 20–95 | in band |
 | dead-ball share | 0.157 | 0.226 ±0.002 | 0.05–0.45 | in band |
 | possession seconds | 9.36 | 9.327 ±0.073 | 9–16 | in band (at the edge) |
-| aerial duels/match | 0 | 21.5 ±3.0 | 1–20 | **out** (band is `est.`) |
+| aerial duels/match | 0 | 21.5 ±3.0 | 1–20 | **out — and 98% of it was a bug**, see below |
 | watchdog firings | 0 | 0.660 ±0.072 | 0 | **out** |
 | passes/match | 226 | 227.3 ±1.6 | 140–190 | **out** |
 | possessions/match | 92 | 97.1 ±0.8 | 38–54 | **out** |
@@ -103,10 +103,19 @@ Means with 95% CI half-widths, 500 matches:
 
 Seven rows out. Four of them — passes, possessions, chain length and the
 watchdog — are the possession structure, which 2.9 says is not a meaningful
-reference until items 6 and 7. The other three are new information: goals and
-shots are genuinely short, and `aerial_duels_per_match` at 21.5 is the crowding
-from 3.10 showing up as a number (its band is an estimate and the least
-trustworthy row here, but 21 aerial duels a match is not a bug in the band).
+reference until items 6 and 7. Goals and shots are genuinely short.
+
+**The aerial duel row was wrong, and this file said so with a confident
+explanation.** It read "21.5 aerial duels a match is not a bug in the band" and
+attributed the number to 3.10's crowding. It was a bug, in the band's
+denominator: 10,513 of the 10,726 duel events across the 500 matches — **98%** —
+are one ball stuck in a headed loop, in 531 clusters, the worst a single stall of
+229 contacts in one tick. Counting clusters instead of events gives **~1.1
+genuine aerial contests per match**, which sits at the *bottom* of the 1–20 band
+rather than above the top of it. The cause and the fix are below under "The
+header bug". The lesson is not about headers: a metric that is out of band by 40%
+gets explained, and a metric that is out of band by a factor of twenty should be
+disbelieved first and explained second.
 
 The run cost 5,038 s of wall clock on 4 workers — **~40 core-seconds per match,
 ~18× realtime** with event logging on. That is the number to plan against, not
@@ -464,6 +473,32 @@ some other batch. `crowded_tick_share` is not in the plan and was added beside
 it, because the mean did not confirm 3.10's complaint and a single number would
 have quietly contradicted a qualitative finding with no way to tell which reading
 was wrong. Both are above.
+
+### The header bug, found by item 6 in item 3
+
+Every ball-contact path sets a touch lockout — kick 14 ticks, dribble 10, first
+touch 12, deflection 9, goalkeeper parry 8 — **except the header, which set
+none**. It is also the only path where the ball leaves straight up and comes
+straight back down onto the same head, so the integrator's 0.02 m separation
+nudge buys almost no clearance and the same player re-contacts on the next
+sub-step. Alongside it, `_aerial_candidates` did not filter contenders to
+opponents, so two team-mates "contested" each other — a communication problem,
+not a duel.
+
+Neither is an item-6 bug. Item 6 found them by doing its job: off-ball movement
+puts two team-mates under the same dropping ball far more often than a formation
+spring does, so what was a rare stall in the reference (21.5 events a match, 1.1
+real contests) became a constant one under `OFF_BALL` real (63 events a match).
+
+What it cost, recorded because it is the expensive part:
+
+- **The frozen 500-match reference no longer reproduces bit-identically** and is
+  superseded as a paired baseline. Item 6 is re-baselined at 120 matches, which is
+  what 6.11.1 prescribes for steps 4–6 anyway; the gate re-freeze waits for the
+  item-6 boundary, where a refit is due regardless.
+- **The belief tables are unaffected** — neither fitting grid pins `HEADER` — and
+  so is the value grid, since item 6 scores against the seed.
+- One conclusion in this file was wrong for a week and is corrected above.
 
 ### Where item 6 goes next
 
