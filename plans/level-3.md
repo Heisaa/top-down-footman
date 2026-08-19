@@ -802,6 +802,37 @@ the same candidate set as 6.6 with defensive terms. But the *assignment* of who
 marks whom is a separate, coordinated computation, because scoring it per player
 produces two defenders on one striker.
 
+**The defensive term, written down.** This plan asked for "defensive terms"
+without defining them, which is a hole at exactly the point where the whole
+defensive half of item 6 is decided. Filled in from 6.7.3's instruction that
+cover positions cut the carrier's best options "informed by the same 6.4 values
+the carrier is using":
+
+```
+score(candidate) = w_deny * SUM over the carrier's options o of
+                       threat[o] * cover(candidate, carrier, o)
+                 - travel_cost
+cover(c, from, to) = max( exp(-lane(c, from->to)^2 / sigma^2),
+                          exp(-dist(c, to)^2   / sigma^2) )
+threat[o]          = Belief.pass_success(carrier -> o) * xt(o's cell)
+```
+
+Two properties make this the right shape rather than one of several:
+
+- **Marking and cover-shadowing are the same computation.** Standing next to your
+  man and standing in the lane to him are the two terms of `cover`; which one
+  dominates depends on where you are, not on a mode you switched into. 6.7.1's
+  three jobs then fall out of scoring, which is what "not a mode enum" asked for.
+- **Only the designated presser values the carrier itself.** The press bonus is
+  added for one player per team per 6.7.3. Without that restriction every
+  defender's best candidate is the ball, which is precisely the failure 3.10
+  photographed.
+
+`threat` is computed once per decision period for the whole team, not per
+candidate: per candidate it would be ~4.7M belief lookups a match against 6.10.2's
+2 s budget for all of off-ball, and the pass from the carrier to a team-mate does
+not depend on where a defender is considering standing.
+
 #### 6.7.2 Marking assignment
 
 Greedy, deterministic, every 60 ticks (1 s):
