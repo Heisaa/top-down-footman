@@ -8,6 +8,8 @@ var pinning: String = ""
 var score: Vector2i = Vector2i.ZERO
 var ticks: int = 0
 var watchdog_firings: int = 0
+var players_within_15m: float = 0.0
+var crowded_tick_share: float = 0.0
 var log: EventLog = null
 var metrics: Dictionary = {}
 

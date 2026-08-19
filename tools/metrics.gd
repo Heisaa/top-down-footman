@@ -60,6 +60,20 @@ static func registry() -> Array:
 		Metric.new("restarts_per_match", 5, Vector2(20.0, 95.0), Klass.COMPRESSED, true, 12.0, "est."),
 		Metric.new("dead_ball_share", 5, Vector2(0.05, 0.45), Klass.COMPRESSED, true, 0.08, "design"),
 		Metric.new("watchdog_firings", 2, Vector2(0.0, 0.0), Klass.DIAGNOSTIC, true, 0.5, "design"),
+		# 6.11.3 adds these two with item 6. Both are DIAGNOSTIC on arrival and both
+		# carry 7.10.1's bands, which item 7 is the one held to: the bands are real
+		# numbers to steer by now and become a gate when TEAM_SHAPE lands.
+		# players_within_15m is the single number that says whether "22 players
+		# chasing the ball" has been fixed — 6.7.4 wants <= 7 after item 6, 5-6
+		# after item 7. Neither exists in the frozen stub run, so neither is a valid
+		# reference against it.
+		Metric.new("players_within_15m", 7, Vector2(5.0, 6.0), Klass.DIAGNOSTIC, false, 0.5, "design"),
+		Metric.new("possession_to_shot_rate", 7, Vector2(0.26, 0.33), Klass.DIAGNOSTIC, false, 0.03, "design"),
+		# Beyond 6.11.3, and the reason is in STATUS: the mean above came back at 4.4
+		# on the item-5 reference, against a still-frame read of "8 to 10 routinely".
+		# Both can be true, and only the pair says which. Band is a guess and marked
+		# as one.
+		Metric.new("crowded_tick_share", 7, Vector2(0.0, 0.15), Klass.DIAGNOSTIC, false, 0.05, "est."),
 	]
 	return _registry
 
@@ -126,6 +140,9 @@ static func compute_all(log: EventLog, res: MatchResult) -> Dictionary:
 	out["restarts_per_match"] = float(c[EventTypes.RESTART])
 	out["dead_ball_share"] = clampf(float(dead_ticks) / ticks, 0.0, 1.0)
 	out["watchdog_firings"] = float(res.watchdog_firings)
+	out["players_within_15m"] = res.players_within_15m
+	out["possession_to_shot_rate"] = _safe_div(shots, possessions)
+	out["crowded_tick_share"] = res.crowded_tick_share
 	return out
 
 static func _safe_div(a: float, b: float) -> float:

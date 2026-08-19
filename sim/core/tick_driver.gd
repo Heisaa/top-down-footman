@@ -23,6 +23,7 @@ static func step(ctx: SimContext) -> void:
 			ctx.mset.gk_hands.pre_tick(ctx, gk)
 
 	if s.play_state == WorldState.Play.LIVE:
+		_sample_crowding(ctx)
 		Decisions.update(ctx)
 	else:
 		ctx.mset.restart.update(ctx)
@@ -34,6 +35,26 @@ static func step(ctx: SimContext) -> void:
 
 	s.tick += 1
 	ctx.ticks_run += 1
+
+## 6.7.4 diagnostic: how many players are inside 15 m of the ball, averaged over
+## live ticks. Sampled at the top of the tick, before anything moves, so it is a
+## reading of a settled world rather than of a half-integrated one. Goalkeepers
+## count: they are players, and a keeper inside 15 m of the ball is itself part of
+## what "everyone is on top of the ball" means.
+static func _sample_crowding(ctx: SimContext) -> void:
+	var s := ctx.world
+	var b := s.ball.pos
+	var n := 0
+	for i in s.active_ids:
+		var p: PlayerState = s.players[i]
+		var dx := p.pos.x - b.x
+		var dz := p.pos.z - b.z
+		if dx * dx + dz * dz <= 225.0:
+			n += 1
+	ctx.crowd_sum += float(n)
+	ctx.crowd_ticks += 1
+	if n >= 8:
+		ctx.crowd_peak_ticks += 1
 
 ## Runs a whole match. Kickoff -> half -> half-time -> half -> full time.
 static func run_match(ctx: SimContext) -> void:

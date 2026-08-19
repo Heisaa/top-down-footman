@@ -27,6 +27,8 @@ static func run(cfg: SimConfig, seed: int, git_sha: String = "", record: Recorde
 	res.score = ctx.world.score
 	res.ticks = ctx.world.tick
 	res.watchdog_firings = ctx.watchdog_firings
+	res.players_within_15m = ctx.crowd_sum / float(maxi(ctx.crowd_ticks, 1))
+	res.crowded_tick_share = float(ctx.crowd_peak_ticks) / float(maxi(ctx.crowd_ticks, 1))
 	res.log = ctx.log
 	res.metrics = Metrics.compute_all(ctx.log, res)
 	return res
