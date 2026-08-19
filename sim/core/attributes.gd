@@ -39,7 +39,10 @@ const CONSUMERS := {
 	A.JUMPING: [Mechanics.M.LOCOMOTION, Mechanics.M.HEADER, Mechanics.M.AERIAL_DUEL],
 	A.FIRST_TOUCH: [Mechanics.M.FIRST_TOUCH],
 	A.CLOSE_CONTROL: [Mechanics.M.DRIBBLE, Mechanics.M.TACKLE, Mechanics.M.SHIELD],
-	A.SHORT_PASSING: [Mechanics.M.KICK],
+	# OFF_BALL reads it too, and not as a skill multiplier: a runner asking
+	# "will this pass find me here" is asking about the CARRIER's passing, which
+	# is the coordinate Belief.pass_success is stored against (6.2.1).
+	A.SHORT_PASSING: [Mechanics.M.KICK, Mechanics.M.OFF_BALL],
 	A.LONG_PASSING: [Mechanics.M.KICK],
 	A.CROSSING: [Mechanics.M.KICK, Mechanics.M.RESTART],
 	A.FINISHING: [Mechanics.M.KICK, Mechanics.M.RESTART, Mechanics.M.SET_PIECE_PEN],

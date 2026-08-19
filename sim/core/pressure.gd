@@ -62,3 +62,28 @@ static func on(player_id: int) -> float:
 	if _p.size() != WorldState.PLAYER_COUNT:
 		return 0.0
 	return _p[player_id]
+
+## The pressure a player of `team` WOULD be under standing at `pos` — the same
+## definition as the per-player field above, which is what the belief tables are
+## stored against (6.2.3), evaluated at a hypothetical point.
+##
+## The facing and closing terms are dropped deliberately. A candidate position has
+## no facing yet, and borrowing the mover's current facing would score the same
+## square differently depending on which way they happen to be looking, which is
+## not a property of the square.
+static func at(pos: Vector3, team: int, s: WorldState, cfg: SimConfig) -> float:
+	var radius := cfg.pressure_radius
+	var r2 := radius * radius
+	var acc := 0.0
+	for j in s.active_ids:
+		var o: PlayerState = s.players[j]
+		if o.team == team:
+			continue
+		var dx := o.pos.x - pos.x
+		var dz := o.pos.z - pos.z
+		var d2 := dx * dx + dz * dz
+		if d2 > r2:
+			continue
+		var near := 1.0 - sqrt(d2) / radius
+		acc += near * near
+	return clampf(acc, 0.0, 1.0)

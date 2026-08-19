@@ -11,6 +11,11 @@ extends RefCounted
 static func update(ctx: SimContext) -> void:
 	var s := ctx.world
 	var cfg := ctx.cfg
+	# 6.1.3: the marking assignment, the threat list, the press designation and the
+	# channel claims are rebuilt on fixed tick phases BEFORE any player decides.
+	# Built opportunistically they would depend on decision order, which is a
+	# determinism bug that only shows up under paired comparison.
+	Coordination.rebuild(ctx)
 	var poss := Possession.team_in_possession(s, cfg)
 	var loose := Possession.is_loose(s, cfg)
 	for i in s.active_ids:

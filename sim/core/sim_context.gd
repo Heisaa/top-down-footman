@@ -24,6 +24,15 @@ var goal_scored: bool = false
 var pending_pass: Dictionary = {}
 var pending_shot: Dictionary = {}
 
+## Off-ball coordination scratch (6.1.3): all of it rebuilt on a fixed tick phase
+## before any player decides, so nothing a decision reads depends on the order the
+## decisions happened to run in.
+var threat: PackedFloat32Array = PackedFloat32Array()   # 6.6.2, per player
+var threat_carrier: int = -1
+var mark_of: PackedInt32Array = PackedInt32Array()      # 6.7.2, defender -> opponent
+var presser: PackedInt32Array = PackedInt32Array()      # 6.7.3, per team, -1 = nobody
+var claims: Claims = Claims.new()                        # 6.6.5
+
 ## Perception cache (6.9): one believed position and velocity per observer per
 ## target, refreshed at most once per tick per pair. It lives here rather than in
 ## a static so two matches in one process cannot disturb each other, and it is
@@ -57,6 +66,11 @@ static func make(cfg_: SimConfig, seed_: int, git_sha: String = "") -> SimContex
 	c.log.set_header(cfg_, seed_, git_sha)
 	c.mset = MechanicSet.resolve(cfg_.pinning)
 	c.referee = Referee.new()
+	c.threat.resize(WorldState.PLAYER_COUNT)
+	c.mark_of.resize(WorldState.PLAYER_COUNT)
+	c.mark_of.fill(-1)
+	c.presser.resize(2)
+	c.presser.fill(-1)
 	var pairs := WorldState.PLAYER_COUNT * WorldState.PLAYER_COUNT
 	c.belief_pos.resize(pairs)
 	c.belief_vel.resize(pairs)

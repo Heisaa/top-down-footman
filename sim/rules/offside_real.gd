@@ -94,16 +94,6 @@ func _interfering(ctx: SimContext, toucher: int) -> bool:
 
 ## Second-last defender's x, keeper included, measured along the attacking
 ## direction of the passing team.
+## One definition, on the interface, because the agent reads it too (6.6.3).
 func _second_last_defender_x(ctx: SimContext, defending_team: int) -> float:
-	var s := ctx.world
-	var dir := Pitch.attack_dir(1 - defending_team)
-	var xs: Array[float] = []
-	for i in s.active_ids:
-		if s.players[i].team == defending_team:
-			xs.append(s.players[i].pos.x * dir)
-	if xs.size() < 2:
-		return Pitch.goal_line_x(defending_team) * dir
-	xs.sort()
-	# largest along the attack direction is the last defender; take the next one
-	var second: float = xs[xs.size() - 2]
-	return second * dir
+	return OffsideRule.second_last_defender_x(ctx.world, defending_team)

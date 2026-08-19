@@ -158,6 +158,23 @@ const DEFAULTS := {
 	# are not comparable and nothing else in the system would notice.
 	"ai.xt_table": "xt_seed",
 
+	# --- off-ball agent (L3 6.6 / 6.7) ---
+	# Weights on the three terms of the off-ball score. w_shape is item 7's, and
+	# item 6 is built and tuned with it at ZERO on purpose: that is the honest
+	# demonstration of what off-ball scoring alone does, and the measurement item 7
+	# is judged against (6.6.2).
+	"ai.w_recv": 1.0,
+	"ai.w_pull": 0.010,
+	"ai.w_shape": 0.0,
+	"ai.w_deny": 1.0,
+	# 7.9 knob, 5-25 m; item 9 owns the value, 12 m until then (6.7.3)
+	"ai.press_distance": 12.0,
+	"ai.press_trigger": 0.55,
+	"ai.mark_tightness": 2.0,
+	"ai.cover_sigma": 5.0,
+	# 6.5.1 commitment windows, in ticks at 60 Hz
+	"ai.commit_off_ball": 72,
+
 	# --- roster generation ---
 	"setup.attr_mean": 62.0,
 	"setup.attr_sd": 9.0,

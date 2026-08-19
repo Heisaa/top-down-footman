@@ -227,7 +227,12 @@ func _check_attributes() -> void:
 		if not Attributes.CONSUMERS.has(a) or (Attributes.CONSUMERS[a] as Array).is_empty():
 			failures.append("attribute %s has no declared consumer (INVARIANT 12)" % Attributes.name_of(a))
 
-	# what each mechanic's source actually reads
+	# what each mechanic's source actually reads — INCLUDING the shared agent code
+	# in sim/ai/ that it calls. Item 6 deliberately puts Perception, Belief and
+	# Value there rather than duplicating them per mechanic, so a scan that stops
+	# at sim/mechanics/<dir> reports a mechanic as not reading an attribute it
+	# consumes through a helper. Following the helper is the fix; moving the code
+	# back, or deleting the declaration, would both be worse.
 	var reads := {}          # mechanic -> {attr: true}
 	for m in range(Mechanics.COUNT):
 		var dir := "res://sim/mechanics/%s" % Mechanics.dir_of(m)
@@ -237,6 +242,8 @@ func _check_attributes() -> void:
 			if dir.ends_with("rules") and not path.get_file().begins_with(Mechanics.dir_of(m)):
 				continue
 			var text := FileAccess.get_file_as_string(path)
+			for helper in _ai_helpers_used(text):
+				text += FileAccess.get_file_as_string(helper)
 			for a in range(Attributes.COUNT):
 				var token := "A.%s" % Attributes.NAMES[a].to_upper()
 				if text.contains(token):
@@ -266,6 +273,22 @@ func _check_attributes() -> void:
 			else:
 				warnings.append("%s consumes %s once item %d is built" % [
 					Mechanics.name_of(mi), Attributes.name_of(int(a)), Mechanics.layer_of(mi)])
+
+## Which sim/ai/ files a mechanic's source calls into, one level deep. One level
+## is enough today and the check says so out loud rather than pretending to be a
+## call graph: if a helper ever calls a second helper that reads an attribute, the
+## scan will report it missing, which is a visible failure rather than a silent
+## hole.
+func _ai_helpers_used(text: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for path in _gd_files("sim/ai"):
+		var cls := path.get_file().get_basename()
+		var camel := ""
+		for part in cls.split("_"):
+			camel += String(part).capitalize()
+		if text.contains("%s." % camel):
+			out.append(path)
+	return out
 
 # --- 3. mechanic registry ----------------------------------------------------
 

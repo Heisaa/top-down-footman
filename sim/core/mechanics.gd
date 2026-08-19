@@ -46,7 +46,7 @@ const META := {
 	M.FOUL: {"layer": 5, "requires": [M.BALL_PHYSICS, M.LOCOMOTION], "dir": "foul", "has_real": true, "core": false},
 	M.RESTART: {"layer": 5, "requires": [M.BALL_PHYSICS, M.LOCOMOTION], "dir": "restart", "has_real": true, "core": false},
 
-	M.OFF_BALL: {"layer": 6, "requires": [M.LOCOMOTION], "dir": "off_ball", "has_real": false, "core": false},
+	M.OFF_BALL: {"layer": 6, "requires": [M.LOCOMOTION], "dir": "off_ball", "has_real": true, "core": false},
 	M.ON_BALL_DECISION: {"layer": 6, "requires": [M.LOCOMOTION, M.KICK], "dir": "on_ball_decision", "has_real": false, "core": false},
 	M.GK_POSITIONING: {"layer": 6, "requires": [M.LOCOMOTION], "dir": "gk_positioning", "has_real": false, "core": false},
 

@@ -1,0 +1,25 @@
+{
+  "_note": "Item 6 step 4: OFF_BALL real, ON_BALL_DECISION and GK_POSITIONING still stubbed. Scores against xt_seed (see configs/baseline.json for why). w_shape is 0, which is deliberate - the honest read on what off-ball scoring alone does, and the measurement item 7 is judged against.",
+  "seed": 1000,
+  "mechanics": {
+    "default": "real",
+    "stub": [
+      "ON_BALL_DECISION",
+      "GK_POSITIONING",
+      "TEAM_SHAPE",
+      "PRESS",
+      "PHASE",
+      "SET_PIECE_CORNER",
+      "SET_PIECE_FK",
+      "SET_PIECE_THROW",
+      "SET_PIECE_PEN",
+      "STAMINA",
+      "MOMENTUM",
+      "SUBSTITUTION"
+    ]
+  },
+  "tunables": {
+    "compression.conversion_inflation": 3.0,
+    "ai.xt_table": "xt_seed"
+  }
+}

@@ -50,9 +50,9 @@ static func resolve(p: MechanicPinning) -> MechanicSet:
 	m.offside = OffsideReal.new() if p.is_real(Mechanics.M.OFFSIDE) else OffsideStub.new()
 	m.foul = FoulReal.new() if p.is_real(Mechanics.M.FOUL) else FoulStub.new()
 	m.restart = RestartReal.new() if p.is_real(Mechanics.M.RESTART) else RestartCrude.new()
-	# item 6 mechanics have no real implementation yet; validate() rejects pinning
-	# them real, so these are always the stubs
-	m.off_ball = OffBallStub.new()
+	m.off_ball = OffBallReal.new() if p.is_real(Mechanics.M.OFF_BALL) else OffBallStub.new()
+	# the other two item-6 mechanics have no real implementation yet; validate()
+	# rejects pinning them real, so these are always the stubs
 	m.on_ball = OnBallDecisionStub.new()
 	m.gk_positioning = GkPositioningStub.new()
 	for mech in [Mechanics.M.TEAM_SHAPE, Mechanics.M.PRESS, Mechanics.M.PHASE,
