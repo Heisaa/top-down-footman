@@ -13,7 +13,7 @@ the plan files stay as the plan.
 | 3. Physical layer | built | ball flight/roll/bounce with skid→roll transition, swept collision, locomotion with lateral-accel cap, strike windows, kick/first-touch/dribble/header/GK-hands |
 | 4. Contest & possession | built | Reach (factored envelopes), interception, loose-ball commitment, tackles as ball impulses, shielding, ground/aerial duels, pressure field, TOI-ordered simultaneous contact, contact records |
 | 5. Rules, referee & restarts | built | sub-step boundary/goal detection, two-stage offside, fouls from contact records, advantage with snapshot rewind, cards incl. DOGSO, full restart choreography, timekeeping, referee fallibility |
-| 6. Agent AI | **in progress** | steps 1–3 of 6.11.1 done: belief pipeline (6.2), value grid fitted and frozen (6.4), streams + `Decision` + `Pursuit` + `Perception` (6.9/6.1). `OFF_BALL`, `ON_BALL_DECISION`, `GK_POSITIONING` still resolve to stubs |
+| 6. Agent AI | **in progress** | steps 1–4 of 6.11.1 done: belief pipeline (6.2), value grid fitted and frozen (6.4), streams + `Decision` + `Pursuit` + `Perception` (6.9/6.1), and **`OFF_BALL` real** (6.6/6.7 with `w_shape = 0`, measured below). `ON_BALL_DECISION` and `GK_POSITIONING` still resolve to stubs |
 | 7–10 | not started | registered as mechanics, resolve to stubs; pinning them real is rejected at load |
 
 ## Scenario catalogue (L3 1.7.8)
@@ -50,7 +50,7 @@ Read these against INVARIANT 8: each is measured at its own pinning. The three
 
 ## Measured batches
 
-Three frozen runs, same seed base (paired):
+All at the same seed base (1000), so every pair is paired:
 
 | Run | Matches | Tier | Pinning | Dial |
 |---|---|---|---|---|
@@ -59,6 +59,15 @@ Three frozen runs, same seed base (paired):
 | `reference-item5` | **500** | **gate** | items 1–5 real | 3.0 |
 | `cal-45` | 120 | smoke | items 1–5 real | **4.5** (calibration probe) |
 | `reference-item5-logs` | **500** | **gate** | items 1–5 real | 3.0 — the same run again, with event logs and the crowding metrics |
+| `base-hdrfix` | 120 | smoke | items 1–5 real, **after the header fix** | 3.0 — **the baseline item 6 is paired against** |
+| `item6-step4`, `-4b`, `-4c` | 120 each | smoke | + `OFF_BALL` real | 3.0 — the step-4 tuning loop; `-4c` is where it stands |
+| `item6-step4d` | 120 | smoke | + `OFF_BALL` real, turnover-scored | 3.0 — a reverted experiment, kept as evidence |
+
+**The 500-match reference is no longer a valid pair.** The header fix (below)
+changed item-3 physics, so `reference-item5-logs` cannot be differenced against
+anything built after it; `base-hdrfix` is the same pinning re-run at 120 matches
+on the fixed tree, and it is what every item-6 claim below is measured against.
+The gate re-freeze waits for the item-6 boundary, where a refit is due anyway.
 
 `reference-item5-logs` is the reference item 6 is compared against — it is the
 same run as `reference-item5`, seed for seed, re-run to keep its event logs and
@@ -161,18 +170,24 @@ wind-back condition in `TRADE_REGISTER.md` stated from the other side.
 
 ## Known gaps
 
-1. **Pass completion (0.741 ±0.003 in a match, 0.710 in its own scenario,
-   against a band of 0.85–0.92).** Most failures are a receiver meeting a ball a
-   metre off-line rather than a wild pass — the interception
-   point is recomputed on the decision tick (10 Hz) and the ball moves ~0.6 m
-   between recomputes. A per-tick tracking pass was tried and made it worse
-   (unstable lead estimate); the real fix belongs with item 6's commitment and
-   timing work (6.5), where the receiving run is a first-class behaviour.
-2. **Shot volume is the thing actually missing** (8.84 ±0.31 per match against a
-   band of 10–16 — the earlier "10.1, in band" was an eight-match reading). The
-   conversion dial is standing in for chance creation, and `cal-45` shows it
-   saturated: 4.5× buys 0.57 more goals and **zero** more shots. Items 6 and 7
-   are the only fix. This is now the top-priority gap, ahead of pass completion.
+1. **Pass completion, and it got worse: 0.737 at items 1–5, 0.671 ±0.007 with
+   `OFF_BALL` real**, against a band of 0.85–0.92. Most failures are still a
+   receiver meeting a ball a metre off-line rather than a wild pass — the
+   interception point is recomputed on the decision tick (10 Hz) and the ball
+   moves ~0.6 m between recomputes. A per-tick tracking pass was tried and made
+   it worse (unstable lead estimate). **6.6.4 was supposed to be the fix and is
+   not reachable**: `OffBallReal` builds the `KIND_RECEIVE` candidate, but
+   `decisions.gd` intercepts the named receiver and calls `_receive` before
+   `OFF_BALL` is ever consulted, so the scored version of the receiving run has
+   never run. That is the first thing step 5 touches, and it is the reason this
+   number moved the wrong way rather than the right one.
+2. **Shot volume is the thing actually missing, and item 6 is the first thing to
+   move it** (8.50 at items 1–5 → **9.63 ±0.57** with `OFF_BALL` real, against a
+   band of 10–16). `xg_per_shot` did not move (0.115 → 0.115), so those are real
+   chances rather than a lowered threshold — which is what makes this the first
+   evidence that the deficit is chance creation and not the shot model. The
+   conversion dial remains saturated (`cal-45`: 4.5× buys 0.57 goals and zero
+   shots). Still the top-priority gap; still items 6 and 7.
 3. **Perf: ~18× realtime measured over the gate batch, 31× on the profiler,
    against a 150× budget (1.10).** Baked config lookups, a per-tick ball-path
    cache, a packed pressure buffer and a ground-roll table
@@ -188,11 +203,13 @@ wind-back condition in `TRADE_REGISTER.md` stated from the other side.
    within a factor of two and both move with the same two knobs
    (`kick.sigma_shot_per_m`, keeper coverage); left where the close and mid
    bands pass.
-5. **Watchdog: 0.66 ±0.07 firings per match, target 0** (5.10). Down from ~20
-   after two fixes: a ball already outside the lines is now given out (the "at rest on a
-   line" deadlock from 2.7), and the watchdog is evaluated after out-of-play
-   handling. The remainder are genuine long untouched stretches — a cleared ball
-   nobody chases — and want item 6's off-ball work rather than another rule.
+5. **Watchdog: 0.53 at items 1–5, 0.58 ±0.20 with `OFF_BALL` real, target 0**
+   (5.10). Down from ~20 after two fixes: a ball already outside the lines is now
+   given out (the "at rest on a line" deadlock from 2.7), and the watchdog is
+   evaluated after out-of-play handling. The remainder was attributed to missing
+   off-ball work — and off-ball movement did **not** clear it, which retires that
+   explanation. A cleared ball nobody chases is now a claim to re-examine against
+   the event log rather than a debt owed to a later item.
 6. **`fouls_per_contact` reads 0.337 ±0.006, inside the registry's 0.05–0.40.**
    The denominator here is our own contact population (`TACKLE` + `CHALLENGE`), not a
    data provider's "duels", so the band is the least trustworthy number in the
@@ -500,26 +517,116 @@ What it cost, recorded because it is the expensive part:
   so is the value grid, since item 6 scores against the seed.
 - One conclusion in this file was wrong for a week and is corrected above.
 
+### Item 6, step 4: `OFF_BALL` real, and what it actually did
+
+`runs/base-hdrfix` → `runs/item6-step4c`, 120 paired matches, `w_shape = 0`,
+scored against `xt_seed`. Deltas are paired with 95% CI half-widths; rows where
+the delta is inside its own CI are omitted as unmoved.
+
+| Metric | items 1–5 | + `OFF_BALL` | delta | ±95% | |
+|---|---|---|---|---|---|
+| goals/match | 2.442 | **3.075** | +0.633 | 0.439 | band 3.2–3.8 — closest it has been |
+| shots/match | 8.500 | **9.633** | +1.133 | 0.826 | band 10–16 |
+| xg_per_shot | 0.115 | 0.115 | 0.000 | 0.013 | unmoved, which is the point |
+| shots on target | 0.628 | 0.683 | +0.055 | 0.058 | |
+| pass_completion | 0.737 | **0.671** | −0.066 | 0.009 | **worse** |
+| passes/match | 229.2 | 205.0 | −24.2 | 4.0 | |
+| passes per possession | 2.424 | **1.650** | −0.774 | 0.072 | **worse**, exit wants > 2.9 |
+| possessions/match | 95.6 | **124.9** | +29.3 | 2.8 | **worse**, exit wants < 70 |
+| possession seconds | 9.49 | 7.25 | −2.25 | 0.22 | |
+| players_within_15m | 4.614 | 4.502 | −0.112 | 0.049 | mean down… |
+| crowded_tick_share | 0.078 | **0.126** | +0.048 | 0.005 | …**and the peaks up 60%** |
+| possession_to_shot_rate | 0.090 | 0.078 | −0.012 | 0.008 | wrong way |
+| interceptions/match | 37.7 | 42.9 | +5.1 | 1.3 | |
+| touches/match | 358.1 | 310.7 | −47.4 | 7.4 | |
+| aerial duels/match | 0.558 | 2.300 | +1.742 | 0.318 | post-header-fix, inside 1–20 |
+
+**The honest read is that step 4 buys chances and pays for them in possession.**
+Both halves are real and neither cancels the other:
+
+- Chance creation moved for the first time from something other than the
+  conversion dial, and `xg_per_shot` held exactly. 6.11.1 said step 4 would be
+  the biggest single movement and it was.
+- Everything about possession structure got worse, and 6.7.4's metric pair
+  caught the failure it was written for: **the mean crowding fell while the 8%
+  peaks rose to 12.6%.** That is the "lowers the mean and leaves the peaks" case
+  named in advance as making things worse, and it is now measured rather than
+  hypothesised. Players are still in the wrong places; they are now in wrong
+  places that clump harder at the worst moments.
+
+Read against 6.11.4's exit criteria, step 4 clears none of them yet:
+`pass_completion` 0.671 against ≥ 0.80, `possessions_per_match` 125 against
+< 70, `passes_per_possession` 1.65 against > 2.9, `shots_per_match` 9.63 against
+≥ 10, `watchdog_firings` 0.58 against 0. Steps 5 and 6 are not optional
+polish — the possession structure is what they own.
+
+The `xt_seed` decision (6.4.3) is behaving as predicted in direction but not in
+magnitude: more shots, yes, and conversion up rather than down (0.307 → 0.344,
+inside its CI). The prediction was "more shots at lower conversion"; half of it
+landed.
+
+### The turnover term that did nothing, and why that is worth knowing
+
+`runs/item6-step4d` scored each off-ball option through 6.4.1's
+`score_option` — `p · xt(target) − (1 − p) · λ · xt_opp(target)` — instead of a
+bare `p · xt`, with λ from the *carrier's* aggression. Committed as `5e9a4e7`,
+measured at 120 paired matches against `item6-step4c`, **reverted as `69243a6`**.
+
+Nothing moved. Every metric delta sits inside its paired CI95 except
+`watchdog_firings`, which rose 0.275 ±0.186 — the one direction not allowed to
+rise. `pass_completion` −0.001 ±0.010, `possessions_per_match` −0.8 ±2.3,
+`passes_per_possession` +0.019 ±0.042. The commit pre-registered "if possession
+structure does not move this comes back out", and it did not, so it did.
+
+**The mechanism is the finding.** For the cells an attacking runner offers,
+`xt_opp` is two orders of magnitude below `xt`, because a ball lost near the
+opponent's goal is worth almost nothing to them *from there*:
+
+| candidate at x | `xt` | `xt_opp` | ratio |
+|---|---|---|---|
+| 75 m | 0.0397 | 0.0088 | 4.5× |
+| 95 m | 0.1253 | 0.0049 | 26× |
+| 102 m (goal mouth) | 0.2515 | 0.0040 | 63× |
+
+With λ ≈ 1.0 and (1 − p) ≈ 0.4 the penalty is ~0.002 against a reward of
+0.05–0.19, so it cannot reorder candidates. It only bites in a team's own half,
+where the ratio inverts — and those candidates lose to the box on the reward
+term anyway.
+
+So **L3 6.6.2's omission of the turnover term is correct rather than an
+oversight**, and the contradiction with 6.4.1 is resolved by measurement instead
+of argument: turnover cost discriminates in the *carrier's* option set, where the
+alternatives differ in `xt_opp` by an order of magnitude, and that is step 5's
+code. `level-3.md` 6.6.2 now says so.
+
 ### Where item 6 goes next
 
-Steps 1–3 of 6.11.1 are done. **Step 4 is `OFF_BALL` real** (6.6 attacking, 6.7
-defensive, `w_shape = 0`), and it is the step with the biggest expected movement:
-the first honest read on `players_within_15m`, `possessions_per_match` and
-`pass_completion`. `Assignment` (6.7.2) and `Claims` (6.6.5) are already written
-and unwired; `Perception`, `Belief` and `Value` are the three inputs it scores
-with.
+Steps 1–4 of 6.11.1 are done. **Step 5 is `ON_BALL_DECISION` real** (6.3, 6.4,
+6.5), checkpointed on `shots_per_match` and `passes_per_possession` — which are
+respectively the metric step 4 moved and the metric step 4 broke.
 
-Three things to carry into it:
+Four things to carry into it:
 
-1. It is aimed at **placement, not dispersion**. The mean crowding is already
-   below its band; what is wrong is where the 22 players are, not how far apart.
-2. It scores against **`xt_seed`**, and the expected early signature is more
-   shots at lower conversion.
-3. **The CI attribute check will fail when it lands**, and the failure is
-   structural rather than real: INVARIANT 12's scan maps attribute reads to
-   mechanics by looking inside `sim/mechanics/<dir>`, and item 6 deliberately
-   puts the shared agent code in `sim/ai/`. `OffBallReal` will consume
-   `anticipation` *through* `Perception`, which the scan cannot see, so direction
-   2 will report "OFF_BALL is declared as a consumer of anticipation but never
-   reads it". The fix is to teach the scan that a mechanic's sources include the
-   `sim/ai/` files it calls — not to move the code back or to silence the check.
+1. **`decisions.gd` still intercepts the receiver, and 6.6.4 has therefore never
+   run.** `OffBallReal` builds a `KIND_RECEIVE` candidate with the 0.9 · xt floor
+   and the abandon path, and the router's `_receive` branch reaches the player
+   first, every time. It is the cheapest available lead on `pass_completion` and
+   it belongs to step 4's own 6.6, not to step 5.
+2. **Possession structure is the deliverable, not shots.** Step 4 already
+   demonstrated that chances can be bought by making play more chaotic; 125
+   possessions a match at 1.65 passes each is the bill. Step 5 is judged on
+   whether the carrier holds the ball, and a `shots_per_match` rise that arrives
+   alongside more possessions is not progress.
+3. **`crowded_tick_share` is now a load-bearing metric.** It is the only one that
+   saw step 4's regression; the mean would have reported an improvement.
+4. **The belief tables are stale** — the header fix moved the physics
+   fingerprint. Neither fitting grid pins `HEADER`, so the expected result is an
+   identical refit, the same proof-by-reproduction the `pursuit.gd` move got.
+   ~19 minutes on four cores, and it should happen before step 5 lands rather
+   than carrying two stale warnings into it.
+
+The carry-in from step 3 that has been discharged: the CI attribute scan now
+follows a mechanic's calls into `sim/ai/` one level deep, so `OFF_BALL` reading
+`anticipation` through `Perception` is visible to INVARIANT 12 rather than
+reported as a phantom failure. It was fixed by teaching the scan, as that note
+asked, not by moving the code or silencing the check.

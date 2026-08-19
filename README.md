@@ -1,14 +1,16 @@
 # footman-3
 
 A 3D football match simulation in Godot 4 (GDScript). This repository currently
-contains **items 1–5** of `plans/level-1.md`: the deterministic sim core and
+contains **items 1–5** of `plans/level-1.md` — the deterministic sim core and
 validation toolkit, the stubbed vertical slice, the physical layer, contest and
-possession, and the rules/referee/restart layer.
+possession, and the rules/referee/restart layer — plus **item 6 in progress**:
+the belief pipeline, the xT value grid, perception, and off-ball movement
+(`OFF_BALL`) real.
 
-Items 6–10 (agent AI, team shape, set pieces, compression tuning, presentation)
-are **not** implemented. Their mechanics exist in the registry so that pinning,
-the prerequisite DAG and the CI attribute check are complete from day one, and
-they resolve to stubs.
+`ON_BALL_DECISION`, `GK_POSITIONING` and items 7–10 (team shape, set pieces,
+compression tuning, presentation) are **not** implemented. Their mechanics exist
+in the registry so that pinning, the prerequisite DAG and the CI attribute check
+are complete from day one, and they resolve to stubs.
 
 Read `plans/INVARIANTS.md` before writing anything in `sim/`.
 

@@ -756,6 +756,20 @@ score = w_recv * p_receive * xt(cell) + w_pull * defender_displacement + w_shape
   demonstration of what off-ball scoring alone does, and it is the measurement
   item 7 is judged against.
 
+**There is no turnover term here, and that is deliberate — measured, not
+assumed.** 6.4.1 defines an option's value *with* one, which reads as a
+contradiction with the formula above, so it was tried: `score_option` in place of
+`p_receive * xt(cell)`, 120 paired matches (`runs/item6-step4c` ->
+`runs/item6-step4d`). Nothing moved outside its CI except `watchdog_firings`,
+which rose. The reason is a magnitude argument that holds for any plausible
+grid: for the cells an attacking runner offers, `xt_opp` is 26x below `xt` at
+x = 95 m and 63x below it in the goal mouth, so at lambda ~ 1.0 the penalty is
+~0.002 against a reward of 0.05-0.19 and cannot reorder candidates. Turnover cost
+discriminates in the **carrier's** option set (6.3), where a square ball across
+the defensive third and a through ball differ in `xt_opp` by an order of
+magnitude. It does not discriminate between two runs by the same player, which
+is what this formula ranks.
+
 #### 6.6.3 Offside awareness
 
 An option whose arrival point is beyond the last defender at the estimated strike
@@ -1060,6 +1074,11 @@ The infrastructure comes before all three:
 4. **`OFF_BALL` real** (6.6, 6.7) with `w_shape = 0`. *Checkpoint: the first
    honest read on `players_within_15m`, `possessions_per_match` and
    `pass_completion` — this is where the biggest single movement should be.*
+   **Built, and it was.** Shots +1.13 and goals +0.63 with `xg_per_shot`
+   unmoved; `pass_completion` -0.066, `possessions_per_match` +29 and
+   `crowded_tick_share` +0.048, i.e. chances bought and paid for in possession
+   structure. Measured over 120 paired matches, `runs/base-hdrfix` ->
+   `runs/item6-step4c`; the full read is in STATUS.
 5. **`ON_BALL_DECISION` real** (6.3, 6.4, 6.5). *Checkpoint: `shots_per_match`
    and `passes_per_possession`.*
 6. **`GK_POSITIONING` real** (6.8). *Checkpoint: `one_v_one_gk` moves toward its

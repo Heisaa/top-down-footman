@@ -1,0 +1,13 @@
+{
+  "config": "item6",
+  "config_hash": "fd129798",
+  "git_sha": "045f9e5389",
+  "matches": 120,
+  "pinning": "default=real real=[BALL_PHYSICS, LOCOMOTION, KICK, FIRST_TOUCH, DRIBBLE, HEADER, GK_HANDS, INTERCEPTION, TACKLE, SHIELD, GROUND_DUEL, AERIAL_DUEL, LOOSE_BALL, OFFSIDE, FOUL, RESTART, OFF_BALL]",
+  "requested": 120,
+  "seed_base": 1000,
+  "tier": "smoke",
+  "wall_ms": 1081674,
+  "workers": 4,
+  "xt_table": "xt_seed"
+}
