@@ -133,11 +133,16 @@ func _check_value_grid() -> void:
 			if not is_finite(x) or x < 0.0 or x > 1.0:
 				failures.append("value grid %s cell %d is %f — not a probability" % [path, i, x])
 				break
+		# What invalidates a grid is the PINNING it was fitted at, not the config
+		# hash. 6.4.3 freezes the grid for the duration of an item's work, so a
+		# grid fitted from an older config is the NORMAL state between boundaries
+		# and warning about it would cry wolf for the whole of an item. A grid
+		# fitted from matches played by a different set of real mechanics is the
+		# case that actually means "the boundary has moved, refit".
 		if String(t.get("source", "")) == "fit" \
-				and String(t.get("run_config_hash", "")) != cfg.content_hash():
-			warnings.append(("value grid %s was fitted from a run at config %s, baseline is now %s "
-				+ "— refit at the next item boundary (6.4.3)") % [
-				name, t.get("run_config_hash", "?"), cfg.content_hash()])
+				and String(t.get("run_pinning", "")) != cfg.pinning.describe():
+			warnings.append(("value grid %s was fitted at a different pinning than the match config "
+				+ "now runs — this is an item boundary, refit it (6.4.3)") % name)
 	_check_value_frame()
 
 ## The attack-normalised frame is the part of 6.4 that is easy to get subtly

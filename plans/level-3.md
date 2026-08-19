@@ -649,6 +649,15 @@ to resolve two adjacent cells, which is exactly why the grid is 16 × 10 and not
 4. `tools/fit_xt.gd --compare a.json b.json` reports max and mean absolute cell
    change. Stop when max change < 5%.
 
+CI checks the grid's shape, that its cells are probabilities, and the
+attack-normalised frame (a grid read in the wrong direction returns plausible
+numbers while the agent attacks its own goal). Staleness is checked against the
+**pinning** the grid was fitted at, not the config hash: freezing the grid for
+the duration of an item's work means a grid fitted from an older config is the
+normal state between boundaries, and a check that fires for a whole item is a
+check that gets ignored. A grid fitted from matches played by a different set of
+real mechanics is the case that means "the boundary has moved".
+
 The manifest entry is the part that is easy to skip and expensive to skip: two
 runs with different grids are not comparable, and nothing else in the system
 would notice.
