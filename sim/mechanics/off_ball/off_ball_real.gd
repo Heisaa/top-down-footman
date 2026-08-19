@@ -188,15 +188,7 @@ func _score_attacking(ctx: SimContext, p: PlayerState, c: Vector3, kind: int) ->
 		ang = rad_to_deg(acos(clampf((to.x * face.x + to.z * face.z) / dist, -1.0, 1.0)))
 	var press := Pressure.at(c, p.team, s, cfg)
 	var p_receive := Belief.pass_success(dist, ang, press, cp.attr(Attributes.A.SHORT_PASSING))
-	# 6.4.1's score, not a bare p * xt. L3 6.6.2 writes the off-ball term without
-	# a turnover component while 6.4.1 defines an option's value WITH one, and the
-	# difference is measurable: without it a runner offers a low-probability option
-	# into a good cell at no cost for the ball being lost there, which reads as
-	# more shots, worse pass completion and shorter possessions all at once.
-	# Risk appetite comes from the CARRIER, because the option belongs to the
-	# carrier's option set (6.6.2) and it is their pass to decline.
-	var lambda := Value.lambda_turnover(cp.attr01(Attributes.A.AGGRESSION))
-	var recv := Value.score_option(ctx, p_receive, c, p.team, lambda)
+	var recv := p_receive * Value.xt(ctx, c, p.team)
 	# a pass already in the air is worth taking seriously: it is not a hypothetical
 	if kind == KIND_RECEIVE:
 		recv = maxf(recv, 0.9 * Value.xt(ctx, c, p.team))
