@@ -60,8 +60,12 @@ Three frozen runs, same seed base (paired):
 | `cal-45` | 120 | smoke | items 1–5 real | **4.5** (calibration probe) |
 | `reference-item5-logs` | **500** | **gate** | items 1–5 real | 3.0 — the same run again, with event logs and the crowding metrics |
 
-`reference-item5` is the reference for item 6, and it supersedes `baseline-1000`
-for every claim about where the model actually sits. **It also contradicts it.**
+`reference-item5-logs` is the reference item 6 is compared against — it is the
+same run as `reference-item5`, seed for seed, re-run to keep its event logs and
+to carry the three metrics added for item 6, and it reproduces every shared
+metric exactly. Pair against it, not against `reference-item5`, or the crowding
+and possession-to-shot rows have nothing on the other side. Both supersede
+`baseline-1000` for every claim about where the model actually sits. **It also contradicts it.**
 At eight matches `baseline-1000` read 3.63 goals and 10.1 shots and looked like
 the goal band was met; at five hundred it is 2.59 goals and 8.8 shots, and it is
 not. The tooling said so at the time — nearly every metric was flagged
@@ -276,9 +280,11 @@ it names two prerequisites that do not exist in the tree yet:
   and a CI check on table shape (failure) and staleness (warning). The first fit
   took 28 minutes on four cores; every cell came back inside the noise gate, and
   the widest 95% half-width in either table is 0.079.
-- **The xT value grid (L3 6.4).** Only `XgSurface` exists, and it is a geometric
-  prior rather than a fitted value surface. L3 6.4 adds a seeded 16 × 10 grid,
-  `tools/fit_xt.gd`, and the freeze/refit protocol INVARIANT 9 requires.
+- **The xT value grid (L3 6.4) — built.** A seeded 16 × 10 grid, `sim/ai/value.gd`,
+  `tools/fit_xt.gd`, and the freeze/refit protocol INVARIANT 9 requires, with the
+  named grid recorded in every run manifest. `XgSurface` is untouched and stays
+  what it always was: a geometric prior over shot positions, used by the stub
+  shot model and by `xg_per_shot`. It is not the value surface and never was.
 
 Two plan corrections come out of the expansion and are recorded here as well as
 in `level-3.md`:
@@ -340,8 +346,9 @@ per-tick spatial statistic is exactly what a log cannot recover afterwards.
 ### What 6.4 measured
 
 The grid is fitted from **48,572 possessions** over 500 matches, and no cell is
-thin: 0 of 160 fall under 30 samples after mirroring, against the ~600 per cell
-6.4.2 predicted. It peaks at **0.190** in the goal mouth and bottoms at 0.0008 in
+thin: 0 of 160 fall under 30 samples after mirroring. The sparsest cell holds 86
+samples and the median about 600, which is what 6.4.2 predicted; the widest 95%
+half-width in the table is 0.076, in the high-rate cells beside the goal. It peaks at **0.190** in the goal mouth and bottoms at 0.0008 in
 the corner of a team's own defensive third, and it is monotone up the pitch in
 every central column.
 
@@ -359,10 +366,9 @@ keeping:
 The goal mouth is worth *less* here than in football and the wide attacking-mid
 cells are worth *more*: this simulation's threat surface is flatter and less
 concentrated on the goal. That is gap 2 — chance creation — showing up in a third
-instrument, after the goal total and the `cal-45` saturation probe. It is also a
-warning about what the agent will do with this grid: a flat surface makes
-progression look almost as valuable as penetration, and if item 6's shot volume
-comes out low, this is the first place to look.
+instrument, after the goal total and the `cal-45` saturation probe. A flat
+surface makes progression look almost as valuable as penetration, which is the
+whole of the decision below.
 
 `--compare` reports **not converged** (146 of 160 cells over the 5% tolerance),
 which is the expected reading for a first refit off a hand-entered seed.
