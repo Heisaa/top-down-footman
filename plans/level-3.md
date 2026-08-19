@@ -642,6 +642,18 @@ to resolve two adjacent cells, which is exactly why the grid is 16 × 10 and not
 1. Ship `sim/ai/tables/xt_seed.json` — a hand-entered real-football xT surface at
    the same resolution. Used until the first refit, and kept forever as the
    fallback when `--xt seed` is passed.
+
+   **Amended once the first fit existed.** The seed is what item 6 is *built*
+   against, and the item-5 refit is a measurement rather than an input. The
+   fitted grid values the goal mouth at 0.190 against the seed's 0.252 and values
+   wide attacking-mid cells *higher* than the seed, because this simulation
+   converts the box badly (gap 2). Scoring against it would push the agent toward
+   wide progression at exactly the moment item 6 exists to create shots — the
+   deficit would be self-reinforcing rather than self-correcting. Using a fixed
+   external prior is also the strongest possible form of INVARIANT 9: nothing
+   moves while item 6 is tuned. The first genuine convergence test therefore
+   happens at the item-6 boundary, between two *fitted* grids, which is what
+   step 4's "max change < 5%" was always about.
 2. Freeze for the duration of an item's work. `sim/ai/value.gd` loads one file,
    named in the config (`ai.xt_table`), recorded in the run manifest next to
    `config_hash`. A run whose manifest does not name its grid is not a reference.

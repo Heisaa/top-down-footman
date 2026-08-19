@@ -1,4 +1,4 @@
-# Implementation status — items 1–5
+# Implementation status — items 1–5, and item 6 in progress
 
 Written against `level-1.md` / `level-2.md` / `level-3.md`. This file records what
 is built, what is measured, and what is knowingly wrong. It is the honest ledger;
@@ -13,7 +13,8 @@ the plan files stay as the plan.
 | 3. Physical layer | built | ball flight/roll/bounce with skid→roll transition, swept collision, locomotion with lateral-accel cap, strike windows, kick/first-touch/dribble/header/GK-hands |
 | 4. Contest & possession | built | Reach (factored envelopes), interception, loose-ball commitment, tackles as ball impulses, shielding, ground/aerial duels, pressure field, TOI-ordered simultaneous contact, contact records |
 | 5. Rules, referee & restarts | built | sub-step boundary/goal detection, two-stage offside, fouls from contact records, advantage with snapshot rewind, cards incl. DOGSO, full restart choreography, timekeeping, referee fallibility |
-| 6–10 | not started | registered as mechanics, resolve to stubs; pinning them real is rejected at load |
+| 6. Agent AI | **in progress** | steps 1–3 of 6.11.1 done: belief pipeline (6.2), value grid fitted and frozen (6.4), streams + `Decision` + `Pursuit` + `Perception` (6.9/6.1). `OFF_BALL`, `ON_BALL_DECISION`, `GK_POSITIONING` still resolve to stubs |
+| 7–10 | not started | registered as mechanics, resolve to stubs; pinning them real is rejected at load |
 
 ## Scenario catalogue (L3 1.7.8)
 
@@ -57,6 +58,7 @@ Three frozen runs, same seed base (paired):
 | `baseline-1000` | 8 | smoke | items 1–5 real | 3.0 |
 | `reference-item5` | **500** | **gate** | items 1–5 real | 3.0 |
 | `cal-45` | 120 | smoke | items 1–5 real | **4.5** (calibration probe) |
+| `reference-item5-logs` | **500** | **gate** | items 1–5 real | 3.0 — the same run again, with event logs and the crowding metrics |
 
 `reference-item5` is the reference for item 6, and it supersedes `baseline-1000`
 for every claim about where the model actually sits. **It also contradicts it.**
@@ -105,6 +107,16 @@ trustworthy row here, but 21 aerial duels a match is not a bug in the band).
 The run cost 5,038 s of wall clock on 4 workers — **~40 core-seconds per match,
 ~18× realtime** with event logging on. That is the number to plan against, not
 the 31× profiler figure.
+
+**And that number is not stable, which matters for 6.10.3.** The identical run,
+same seeds, same code path, bit-identical output, was repeated as
+`reference-item5-logs` and cost **3,585 s — 28.7 core-seconds per match, ~25×
+realtime**, a 1.4× swing with nothing in the tree changed. 6.10.3 wants the gate
+tier to refuse to run when per-match cost rises more than 50% above the value in
+the reference manifest; a 40% swing from the machine alone eats most of that
+threshold. The gate is still worth having, but it has to compare **runs measured
+in the same session**, not against a manifest recorded weeks earlier, or it will
+fire on a busy container and stay silent on a real regression.
 
 ## The goals target, and what it cost
 
@@ -327,7 +339,84 @@ per-tick spatial statistic is exactly what a log cannot recover afterwards.
 
 ### What 6.4 measured
 
-*(pending the refit)*
+The grid is fitted from **48,572 possessions** over 500 matches, and no cell is
+thin: 0 of 160 fall under 30 samples after mirroring, against the ~600 per cell
+6.4.2 predicted. It peaks at **0.190** in the goal mouth and bottoms at 0.0008 in
+the corner of a team's own defensive third, and it is monotone up the pitch in
+every central column.
+
+**Against the seed, the final third is where it moves** — mean |change| 0.0235
+there against 0.0025 in the defensive third, a factor of nine, which is exactly
+what 6.11.1's checkpoint said to expect. The *direction* is the part worth
+keeping:
+
+| | seed (real-football prior) | fitted (this sim) |
+|---|---|---|
+| goal mouth, central | 0.252 | **0.190** |
+| beside it (x=102, z=17) | 0.192 | **0.063** |
+| wide attacking mid (x=82, z=3) | 0.030 | **0.044** |
+
+The goal mouth is worth *less* here than in football and the wide attacking-mid
+cells are worth *more*: this simulation's threat surface is flatter and less
+concentrated on the goal. That is gap 2 — chance creation — showing up in a third
+instrument, after the goal total and the `cal-45` saturation probe. It is also a
+warning about what the agent will do with this grid: a flat surface makes
+progression look almost as valuable as penetration, and if item 6's shot volume
+comes out low, this is the first place to look.
+
+`--compare` reports **not converged** (146 of 160 cells over the 5% tolerance),
+which is the expected reading for a first refit off a hand-entered seed.
+
+**So item 6 is built against the seed, not against the fit** — a decision taken
+deliberately and recorded in L3 6.4.3. The fitted grid pushes players toward the
+box at half the strength football does (box-to-wide ratio 4.3× against the seed's
+8.3×), because it faithfully reports that boxes do not pay in this simulation
+yet. Scoring against it would make the shot deficit self-reinforcing at exactly
+the moment item 6 exists to fix it. `xt_item5` is committed and frozen as a
+measurement; `configs/baseline.json` names `xt_seed`; the first genuine
+convergence test — between two *fitted* grids — happens at the item-6 boundary.
+
+The cost of that choice, stated up front: the agent will pursue penetration this
+model currently punishes, so early item-6 readings may look worse before items 6
+and 7 fix the punishing. If shot volume rises while conversion falls, that is
+this decision working as intended, not a regression.
+
+**35% of goals are not attributable to a possession.** Of 1,296 goals, 838 (65%)
+fell inside a refereed possession by the scoring team, 90 (7%) were own goals,
+and **368 (28%) were scored in transition** — by a team that had won the ball but
+had not yet been awarded possession, because the referee needs 45 ticks of
+holding before it counts (5.x). So the base rate is 0.0173 per possession rather
+than the 0.027 the naive arithmetic gives, the grid is a **lower bound** on
+threat, and `tools/fit_xt.gd` prints the split on every run rather than leaving
+it to be inferred from a suspiciously low base rate. The share is itself a
+measurement of how chaotic this model's transitions are, and it should rise as
+item 6 lands.
+
+### The crowding number, at 500 matches
+
+| Metric | Measured (n=500) | Band | |
+|---|---|---|---|
+| `players_within_15m` | 4.626 ±0.015 | 5–6 (7.10.1) | **below** |
+| `crowded_tick_share` | 0.081 ±0.002 | 0–0.15 (`est.`) | in band |
+| `possession_to_shot_rate` | 0.092 ±0.003 | 0.26–0.33 (7.10.1) | **out** |
+
+The single-match reading held up. On average **4.6** players are within 15 m of
+the ball, and the count reaches 8 in **8.1%** of live ticks. 3.10's still-frame
+read of "eight to ten players routinely" was a read of that 8% — the moments a
+still is most likely to catch, and not the norm.
+
+This is a correction with consequences, and it is recorded in L3 6.7.4:
+
+- The mean is **below** its target band, not above it. Item 6's off-ball
+  instruction is therefore not "spread out" — it is "be in the right places".
+  Players are already dispersed; they are dispersed *wrongly*, which is a
+  different problem and a different fix.
+- The metric pair is the instrument, not the mean alone. If item 6 lowers the
+  mean further while leaving the 8% peaks intact it has made things worse, and
+  only the pair can see that.
+- `possession_to_shot_rate` at 0.092 against a band of 0.26–0.33 restates gap 2
+  from the possession side: this model has three times too few shots per
+  possession, and no amount of conversion dial touches that ratio.
 
 ### Item 6, step 3: the infrastructure, none of it wired to a caller yet
 
@@ -355,21 +444,36 @@ active grid in a static. `Divergence.compare` runs two contexts side by side in
 one process specifically so two configs can be compared — and comparing two
 value grids is something 6.4.3's refit protocol asks for directly.
 
-### The crowding number, and what it says about the 3.10 read
+### Why there are two crowding metrics
 
 6.7.4 asks for `players_within_15m` on the item-5 reference *before* item 6
-changes anything. It is in the registry with 6.11.3's `possession_to_shot_rate`,
-and with one metric the plan did not ask for: `crowded_tick_share`, the share of
-live ticks where the count reaches 8.
+changes anything, and it is a per-tick spatial statistic no event log can
+recover — which is why the reference was re-run rather than measured later on
+some other batch. `crowded_tick_share` is not in the plan and was added beside
+it, because the mean did not confirm 3.10's complaint and a single number would
+have quietly contradicted a qualitative finding with no way to tell which reading
+was wrong. Both are above.
 
-The pair exists because the mean did not confirm the complaint. On seed 1000 the
-mean count is **4.43** against 3.10's still-frame read of "eight to ten players
-routinely within about fifteen metres", and the count reaches 8 in **5.6%** of
-live ticks. Both readings can be true — a mean over 54,000 ticks and an
-impression from stills are different statistics — but only measuring both says
-which, and a single mean would have quietly contradicted the qualitative finding
-with no way to tell who was right. The 500-match numbers are in the table below.
+### Where item 6 goes next
 
-Note what the mean being 4.4 implies if it holds up: it is *below* 7.10.1's 5-6
-band, so item 6's off-ball job is not only "de-crowd the ball" — it is putting
-players in the right places, which is a different instruction.
+Steps 1–3 of 6.11.1 are done. **Step 4 is `OFF_BALL` real** (6.6 attacking, 6.7
+defensive, `w_shape = 0`), and it is the step with the biggest expected movement:
+the first honest read on `players_within_15m`, `possessions_per_match` and
+`pass_completion`. `Assignment` (6.7.2) and `Claims` (6.6.5) are already written
+and unwired; `Perception`, `Belief` and `Value` are the three inputs it scores
+with.
+
+Three things to carry into it:
+
+1. It is aimed at **placement, not dispersion**. The mean crowding is already
+   below its band; what is wrong is where the 22 players are, not how far apart.
+2. It scores against **`xt_seed`**, and the expected early signature is more
+   shots at lower conversion.
+3. **The CI attribute check will fail when it lands**, and the failure is
+   structural rather than real: INVARIANT 12's scan maps attribute reads to
+   mechanics by looking inside `sim/mechanics/<dir>`, and item 6 deliberately
+   puts the shared agent code in `sim/ai/`. `OffBallReal` will consume
+   `anticipation` *through* `Perception`, which the scan cannot see, so direction
+   2 will report "OFF_BALL is declared as a consumer of anticipation but never
+   reads it". The fix is to teach the scan that a mechanic's sources include the
+   `sim/ai/` files it calls — not to move the code back or to silence the check.
