@@ -57,7 +57,9 @@ const CONSUMERS := {
 	A.ANTICIPATION: [Mechanics.M.INTERCEPTION, Mechanics.M.LOOSE_BALL, Mechanics.M.OFF_BALL, Mechanics.M.GK_POSITIONING],
 	A.OFF_BALL: [Mechanics.M.OFF_BALL],
 	A.WORK_RATE: [Mechanics.M.LOOSE_BALL, Mechanics.M.OFF_BALL],
-	A.AGGRESSION: [Mechanics.M.FOUL],
+	# OFF_BALL reads it as risk appetite: 6.4.1's lambda_turnover, which is what
+	# decides whether a low-probability option into a good cell is worth offering.
+	A.AGGRESSION: [Mechanics.M.FOUL, Mechanics.M.OFF_BALL],
 	A.REFLEXES: [Mechanics.M.GK_HANDS],
 	A.HANDLING: [Mechanics.M.GK_HANDS],
 	A.REACH: [Mechanics.M.GK_HANDS],
