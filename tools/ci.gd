@@ -15,6 +15,8 @@ extends SceneTree
 ## 7. the perf number, so a regression is attributable to a commit (1.10)
 ## 8. belief tables: present, shaped like the sweep that produced them, and fitted
 ##    from the physics layer as it stands today (L3 6.2.3)
+## 9. the value grid the match config names: present, the shape this build reads,
+##    and fitted from a run the current config would reproduce (L3 6.4.3)
 
 var failures: Array[String] = []
 var warnings: Array[String] = []
@@ -27,6 +29,7 @@ func _initialize() -> void:
 	_check_mechanics()
 	_check_scenarios()
 	_check_belief_tables()
+	_check_value_grid()
 	if not quick:
 		_all_stub_match()
 		_replay_determinism()
@@ -94,6 +97,73 @@ func _check_belief_tables() -> void:
 		if int(t.get("trials_per_cell", 0)) < spec.sweep.trials_per_cell:
 			warnings.append("belief table %s was fitted at %d trials per cell, the spec asks for %d" % [
 				name, int(t.get("trials_per_cell", 0)), spec.sweep.trials_per_cell])
+
+# --- 9. the value grid -------------------------------------------------------
+
+## The grid is loaded once at tick 0 and read on every decision from item 6 on, so
+## a missing or misshapen one is a failure. Which RUN it was fitted from is a
+## warning: 6.4.3 refits at item boundaries on purpose, and a grid that trails the
+## config by one tunable is the normal state between them.
+func _check_value_grid() -> void:
+	var cfg := SimConfig.load_file("res://configs/baseline.json")
+	var names := {cfg.s("ai.xt_table"): true, "xt_seed": true}   # the fallback must always exist
+	for name in names.keys():
+		var path := "%s/%s.json" % [Value.TABLE_DIR, name]
+		var txt := FileAccess.get_file_as_string(path)
+		if txt.is_empty():
+			failures.append("value grid %s is missing (tools/fit_xt.gd, or ai.xt_table=xt_seed)" % path)
+			continue
+		var v: Variant = JSON.parse_string(txt)
+		if typeof(v) != TYPE_DICTIONARY:
+			failures.append("value grid %s is not a JSON object" % path)
+			continue
+		var t: Dictionary = v
+		var dims: Array = t.get("dims", [])
+		if dims.size() != 2 or int(dims[0]) != Value.NX or int(dims[1]) != Value.NZ:
+			failures.append("value grid %s is %s, this build reads %dx%d (6.4.2)" % [
+				path, str(dims), Value.NX, Value.NZ])
+			continue
+		var cells: Array = t.get("cells", [])
+		if cells.size() != Value.CELL_COUNT:
+			failures.append("value grid %s has %d cells, its dims describe %d" % [
+				path, cells.size(), Value.CELL_COUNT])
+			continue
+		for i in range(cells.size()):
+			var x := float(cells[i])
+			if not is_finite(x) or x < 0.0 or x > 1.0:
+				failures.append("value grid %s cell %d is %f — not a probability" % [path, i, x])
+				break
+		if String(t.get("source", "")) == "fit" \
+				and String(t.get("run_config_hash", "")) != cfg.content_hash():
+			warnings.append(("value grid %s was fitted from a run at config %s, baseline is now %s "
+				+ "— refit at the next item boundary (6.4.3)") % [
+				name, t.get("run_config_hash", "?"), cfg.content_hash()])
+	_check_value_frame()
+
+## The attack-normalised frame is the part of 6.4 that is easy to get subtly
+## wrong and impossible to notice: a grid read in the wrong direction still
+## returns plausible numbers, and the agent quietly attacks its own goal. A
+## rotation and two boxes pin it down.
+func _check_value_frame() -> void:
+	Value.use("xt_seed")
+	if not Value.ready():
+		failures.append("value grid xt_seed did not load")
+		return
+	var p := Vector3(10.0, 0.0, 20.0)
+	var rotated := Vector3(Pitch.LENGTH - p.x, 0.0, Pitch.WIDTH - p.z)
+	if Value.cell_of(p, 0) != Value.cell_of(rotated, 1):
+		failures.append("value grid frame: a point for team 0 and its rotation for team 1 read different cells (6.4.2)")
+	var own_box := Vector3(8.0, 0.0, Pitch.HALF_WIDTH)
+	var their_box := Vector3(Pitch.LENGTH - 8.0, 0.0, Pitch.HALF_WIDTH)
+	for team in [0, 1]:
+		var att := their_box if team == 0 else own_box
+		var def := own_box if team == 0 else their_box
+		if Value.xt(att, team) <= Value.xt(def, team):
+			failures.append("value grid frame: team %d values its own box at least as highly as the one it attacks" % team)
+		if absf(Value.xt(att, team) - Value.xt_opp(def, team)) > 1e-6:
+			failures.append("value grid frame: xt_opp is not the same point read in the other direction (team %d)" % team)
+	# leave the grid the config names loaded, not the probe
+	Value.use(SimConfig.load_file("res://configs/baseline.json").s("ai.xt_table"))
 
 # --- 1. determinism lint -----------------------------------------------------
 

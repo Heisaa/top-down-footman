@@ -46,6 +46,16 @@ Godot needs writable data directories; `run.sh` sets them inside the project.
 ./run.sh --script tools/ci.gd                               # everything that gates a commit
 ```
 
+The agent's two fitted models are regenerated from the sim's own output, not
+hand-written. Both are frozen between item boundaries (INVARIANT 9):
+
+```bash
+./run.sh --script tools/fit_beliefs.gd -- --all                       # pass / shot belief tables
+./run.sh --script tools/batch_runner.gd -- --tier gate --keep-logs --out runs/r   # xT needs the logs
+./run.sh --script tools/fit_xt.gd -- --run runs/r --table xt_r        # the value grid
+./run.sh --script tools/fit_xt.gd -- --compare sim/ai/tables/xt_seed.json sim/ai/tables/xt_r.json
+```
+
 Any tunable can be overridden from the command line while tuning:
 
 ```bash
@@ -58,6 +68,7 @@ Any tunable can be overridden from the command line while tuning:
 sim/core/        world state, tick driver, RNG bank, config, mechanic registry,
                  Reach, Pressure, StrikeWindow, possession query, xG surface
 sim/events/      event log + schema
+sim/ai/          the agent's fitted models: belief tables, xT value grid, tables/
 sim/mechanics/   one directory per mechanic: interface + stub + real
 sim/rules/       boundary, offside, fouls, cards, restarts, referee
 sim/match/       match runner, decision router, contests, formation, team setup
