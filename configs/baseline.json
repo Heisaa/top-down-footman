@@ -1,5 +1,5 @@
 {
-  "_note": "Every mechanic that has a real implementation, real. Items 6-9 are stubbed because they do not exist yet; pinning them real is rejected at load. compression.conversion_inflation is item 9's dial for the goal target (L2 9.1) \u2014 1.0 is the honest model, 3.0 is what the 3.2-3.8 goal band costs today.",
+  "_note": "Every mechanic that has a real implementation, real. Items 6-9 are stubbed because they do not exist yet; pinning them real is rejected at load. compression.conversion_inflation is item 9's dial for the goal target (L2 9.1) \u2014 1.0 is the honest model, 3.0 is what the 3.2-3.8 goal band costs today. ai.xt_table names the value grid this run scores against and is FROZEN for the duration of item 6 (L3 6.4.3); xt_item5 was fitted from runs/reference-item5-logs, xt_seed is the hand-entered fallback.",
   "seed": 1000,
   "mechanics": {
     "default": "real",
@@ -20,6 +20,7 @@
     ]
   },
   "tunables": {
-    "compression.conversion_inflation": 3.0
+    "compression.conversion_inflation": 3.0,
+    "ai.xt_table": "xt_item5"
   }
 }
