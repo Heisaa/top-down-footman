@@ -140,9 +140,19 @@ func _build_candidates(ctx: SimContext, p: PlayerState, attacking: bool) -> void
 			_add(_goal_side_of(ctx, p, s.players[mark]), KIND_CHANNEL)
 		if ctx.presser[p.team] == p.id and carrier >= 0:
 			_add(_toward(cpos, p.pos, 0.8), KIND_CHECK_TO_FEET)
-		# cover: sit on the lane to each of the two best options the carrier has
-		for o in _top_threats(ctx, 1 - p.team, 2):
-			_add(_lane_point(cpos, s.players[o].pos, 0.55), KIND_SUPPORT)
+		# Cover the lane to the man THIS defender is assigned to, not to the team's
+		# best option. Scoring the shared top threats put every defender on the
+		# same two lane points — nine players converging on two spots, measured as
+		# crowded_tick_share doubling while the mean barely moved. The assignment
+		# is already unique per defender (6.7.2), so keying cover to it is
+		# coordinated by construction rather than by another tie-break.
+		if mark >= 0:
+			_add(_lane_point(cpos, Perception.believed_position(ctx, p.id, mark), 0.55),
+				KIND_SUPPORT)
+		else:
+			for o in _top_threats(ctx, 1 - p.team, 1):
+				_add(_lane_point(cpos, Perception.believed_position(ctx, p.id, o), 0.55),
+					KIND_SUPPORT)
 		_add(_cover_depth(ctx, p), KIND_DROP)
 
 func _add(v: Vector3, kind: int) -> void:
@@ -182,6 +192,13 @@ func _score_attacking(ctx: SimContext, p: PlayerState, c: Vector3, kind: int) ->
 	# a pass already in the air is worth taking seriously: it is not a hypothetical
 	if kind == KIND_RECEIVE:
 		recv = maxf(recv, 0.9 * Value.xt(ctx, c, p.team))
+	else:
+		# 6.6.2 asks for "the value of the TEAM's option set if the player were
+		# there", and the formula beside it is the value of the player's own
+		# option. The difference is the whole of the crowding: eight players each
+		# individually correct to show for the ball all show for the ball. An
+		# option a team-mate already offers from nearby adds nothing.
+		recv = maxf(recv - _duplicate(ctx, p, c), 0.0)
 
 	return cfg.f("ai.w_recv") * recv \
 		+ cfg.f("ai.w_pull") * _displacement(ctx, p, c) \
@@ -198,6 +215,28 @@ func _displacement(ctx: SimContext, p: PlayerState, c: Vector3) -> float:
 	var now := Vector3(p.pos.x - mp.x, 0.0, p.pos.z - mp.z).length()
 	var then := Vector3(c.x - mp.x, 0.0, c.z - mp.z).length()
 	return maxf(then - now, 0.0)
+
+## The best option the team already has near this candidate. Subtracting it turns
+## the individual score into a marginal one; team-mate positions are believed, not
+## true (6.9), and Perception's per-tick cache means the whole loop costs one
+## refresh per team-mate per decision however many candidates ask.
+func _duplicate(ctx: SimContext, p: PlayerState, c: Vector3) -> float:
+	var s := ctx.world
+	var sigma := maxf(ctx.cfg.f("ai.dup_sigma"), 0.5)
+	var dup := 0.0
+	for o in s.active_ids:
+		if o == p.id:
+			continue
+		var op: PlayerState = s.players[o]
+		if op.team != p.team or op.is_gk:
+			continue
+		var t := ctx.threat[o]
+		if t <= 0.0:
+			continue
+		var bp := Perception.believed_position(ctx, p.id, o)
+		var d := Vector3(c.x - bp.x, 0.0, c.z - bp.z).length()
+		dup = maxf(dup, t * exp(-(d * d) / (sigma * sigma)))
+	return dup
 
 ## Item 7's term (7.6). Computed and weighted by zero for the whole of item 6, so
 ## that landing TEAM_SHAPE is a weight change rather than a new code path.

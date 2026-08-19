@@ -172,6 +172,9 @@ const DEFAULTS := {
 	"ai.press_trigger": 0.55,
 	"ai.mark_tightness": 2.0,
 	"ai.cover_sigma": 5.0,
+	# how close a team-mate's existing option has to be before a candidate is a
+	# duplicate of it rather than a new option (6.6.2)
+	"ai.dup_sigma": 9.0,
 	# 6.5.1 commitment windows, in ticks at 60 Hz
 	"ai.commit_off_ball": 72,
 

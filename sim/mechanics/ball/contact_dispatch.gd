@@ -33,10 +33,20 @@ static func resolve(ctx: SimContext, pid: int) -> void:
 		var imp := ctx.mset.header.resolve(ctx, winner, attacking)
 		if imp.made_contact:
 			BallPhysics.set_velocity(b, imp.launch_vel, imp.spin)
+			# Every other contact path sets a lockout (kick 14, dribble 10, first
+			# touch 12, deflection 9, GK parry 8); this one did not, and it is the
+			# only path where the ball can come straight back down onto the same
+			# head. A header sends the ball up, so the 0.02 m separation nudge in
+			# the integrator buys almost no horizontal clearance, and the player
+			# could re-contact on the very next sub-step. Measured: 98% of the
+			# item-5 reference's aerial duels were one ball stuck in this loop,
+			# the worst single instance 229 contacts.
+			w.touch_lockout = 11
 			_register_touch(ctx, winner, true, "header")
 			if weak.size() > 0:
 				# a flick-on off a losing contender: a real source of second balls
 				BallPhysics.set_velocity(b, b.vel * 0.75, b.spin)
+				s.players[weak[0]].touch_lockout = 9
 				_register_touch(ctx, weak[0], false, "flick")
 		return
 
@@ -244,6 +254,12 @@ static func _aerial_candidates(ctx: SimContext, pid: int) -> PackedInt32Array:
 			continue
 		var o: PlayerState = s.players[i]
 		if o.touch_lockout > 0:
+			continue
+		# An aerial duel is a contest between OPPONENTS. Two team-mates arriving
+		# under the same ball is a communication problem, not a duel, and counting
+		# it as one both inflates the metric and hands the ball to a "winner" who
+		# was never contesting anybody.
+		if o.team == s.players[pid].team:
 			continue
 		# Anyone challenging for the same dropping ball is a contender, whether or not
 		# their own head is in the volume at this exact instant — otherwise the
