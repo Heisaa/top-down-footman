@@ -38,6 +38,10 @@ var intent_tick: int = -1
 var commit_target: int = -1          # receiver / opponent this intent is aimed at
 var pursue_until: int = -1           # commitment window: a chase is not re-decided every tick
 
+## What this player last decided and until when (L3 6.1.2). Derived FROM by
+## intent / move_target / kick_intent above, never an authority over them.
+var decision: Decision = Decision.new()
+
 var home_slot: Vector3 = Vector3.ZERO
 var last_touch_tick: int = -100
 var touch_lockout: int = 0           # ticks before this player may contact the ball again
@@ -96,6 +100,7 @@ func copy_from(o: PlayerState) -> void:
 	intent_tick = o.intent_tick
 	commit_target = o.commit_target
 	pursue_until = o.pursue_until
+	decision.copy_from(o.decision)
 	home_slot = o.home_slot
 	last_touch_tick = o.last_touch_tick
 	touch_lockout = o.touch_lockout
@@ -115,3 +120,4 @@ func deactivate() -> void:
 	vel = Vector3.ZERO
 	intent = Intent.IDLE
 	kick_intent = null
+	decision.clear()

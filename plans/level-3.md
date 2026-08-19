@@ -878,8 +878,17 @@ moving toward 0.30, the shot model is what is wrong, not the keeper (INVARIANT 8
 
 ```gdscript
 class_name Perception
-static func believed_position(observer: PlayerState, target: PlayerState, tick: int) -> Vector3
+static func believed_position(ctx: SimContext, observer_id: int, target_id: int) -> Vector3
+static func believed_velocity(ctx: SimContext, observer_id: int, target_id: int) -> Vector3
 ```
+
+*(Corrected from the signature this plan first carried,
+`believed_position(observer, target, tick)`, which cannot be implemented: the
+draw needs `Stream.BELIEF` and the once-per-tick cache needs somewhere to live,
+and both must hang off the context rather than a static — two matches in one
+process must not be able to disturb each other. The cache is per (observer,
+target) pair on `SimContext`, and it is scratch, never snapshotted: a rewind
+re-observes rather than remembering what it used to believe.)*
 
 Error model, refreshed once per decision tick per observer, drawn from a **new**
 `Stream.BELIEF`:

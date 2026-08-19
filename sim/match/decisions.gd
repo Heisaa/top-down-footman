@@ -67,52 +67,15 @@ static func update(ctx: SimContext) -> void:
 static func _receive(ctx: SimContext, p: PlayerState) -> void:
 	p.intent = PlayerState.Intent.RECEIVE
 	p.kick_intent = null
-	p.move_target = chase_point(ctx, p, 2.5)
+	p.move_target = Pursuit.chase_point(ctx, p, 2.5)
 	p.move_speed_frac = 1.0
 	StrikeWindow.adjust_towards_plant(p, Reach.time_to_point(p, p.move_target, ctx.cfg), ctx.cfg)
 
 static func _pursue(ctx: SimContext, p: PlayerState) -> void:
 	p.intent = PlayerState.Intent.PURSUE
 	p.kick_intent = null
-	p.move_target = chase_point(ctx, p, 3.0)
+	p.move_target = Pursuit.chase_point(ctx, p, 3.0)
 	p.move_speed_frac = 1.0
-
-## Where to run: the earliest point on the ball's predicted path this player can
-## get to. Chasing the ball's CURRENT position is how a player ends up a metre
-## behind a ball that is running away from them, or crossing behind one that is
-## running at them.
-static func chase_point(ctx: SimContext, p: PlayerState, horizon: float) -> Vector3:
-	var b := ctx.world.ball
-	var sol := Reach.can_intercept(p, b, horizon, ctx.cfg,
-		ctx.mset.interception.reaction_lead(ctx, p.id))
-	if sol.ok:
-		# If we get there with time to spare the ball is coming TO us: settle on the
-		# spot and let it arrive. Running through an interception point at full tilt
-		# is how a receiver ends up a metre past a ball that then rolls away behind
-		# them.
-		p.arrive = sol.margin > 0.25
-		return sol.point
-	p.arrive = false
-	# No interception inside the horizon: run to where the ball comes DOWN. That
-	# means the first playable height AFTER the apex — the samples just after a
-	# lofted ball leaves the foot are also below head height, and running to those
-	# sends the receiver back towards the passer.
-	var n := BallPath.count()
-	var apex := 0
-	var apex_y := -1.0
-	for k in range(n):
-		var y := BallPath.point_at(k).y
-		if y > apex_y:
-			apex_y = y
-			apex = k
-	for k in range(apex, n):
-		var pt := BallPath.point_at(k)
-		if pt.y <= 1.35:
-			return pt
-	if n > 0:
-		return BallPath.point_at(n - 1)
-	var lead := clampf(Vector3(b.pos.x - p.pos.x, 0.0, b.pos.z - p.pos.z).length() / 8.0, 0.0, 0.6)
-	return b.pos + Vector3(b.vel.x, 0.0, b.vel.z) * lead
 
 ## Opponent has the ball: close them down, and tackle when the ball is playable.
 static func _defend(ctx: SimContext, p: PlayerState) -> void:

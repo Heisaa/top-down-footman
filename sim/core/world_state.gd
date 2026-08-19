@@ -7,7 +7,7 @@ extends RefCounted
 enum Play { LIVE, DEAD, RESTART_SETUP }
 
 const PLAYER_COUNT := 22
-const SNAPSHOT_VERSION := 1
+const SNAPSHOT_VERSION := 2
 
 var tick: int = 0
 var ball: BallState = BallState.new()
@@ -124,6 +124,17 @@ func snapshot() -> PackedByteArray:
 		b.put_float(p.jump_t)
 		b.put_float(p.jump_vy)
 		b.put_float(p.head_height)
+		# 6.1.2: the advantage rewind (5.5) restores a world mid-play, and a
+		# player whose commitment window survived the rewind while its decision
+		# did not would re-decide on a tick it should not have.
+		b.put_32(p.decision.kind)
+		_put_vec(b, p.decision.target)
+		b.put_32(p.decision.target_player)
+		b.put_float(p.decision.score)
+		b.put_float(p.decision.runner_up)
+		b.put_32(p.decision.decided_tick)
+		b.put_32(p.decision.commit_until)
+		b.put_float(p.decision.abort_below)
 	return b.data_array
 
 func restore_from(buf: PackedByteArray) -> void:
@@ -179,6 +190,14 @@ func restore_from(buf: PackedByteArray) -> void:
 		p.jump_t = b.get_float()
 		p.jump_vy = b.get_float()
 		p.head_height = b.get_float()
+		p.decision.kind = b.get_32()
+		p.decision.target = _get_vec(b)
+		p.decision.target_player = b.get_32()
+		p.decision.score = b.get_float()
+		p.decision.runner_up = b.get_float()
+		p.decision.decided_tick = b.get_32()
+		p.decision.commit_until = b.get_32()
+		p.decision.abort_below = b.get_float()
 		p.kick_intent = null
 	rebuild_active()
 

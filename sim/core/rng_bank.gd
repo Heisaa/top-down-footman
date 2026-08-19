@@ -9,9 +9,16 @@ enum Stream {
 	LOCOMOTION, KICK_ERROR, FIRST_TOUCH, DRIBBLE, HEADER, GK,
 	INTERCEPTION, TACKLE, DUEL, LOOSE_BALL, DEFLECTION,
 	REFEREE, DECISION, SCENARIO, SETUP,
+	# L3 6.9. APPENDED, never inserted: seeds are _mix(match_seed, index), so
+	# adding to the end leaves every existing stream's seed untouched and the
+	# item-5 reference reproducible. Perception error and option noise are
+	# different subsystems and must not share a generator (INVARIANT 3), or
+	# adding a candidate position to 6.6 reshuffles every perception draw in the
+	# match.
+	BELIEF, OFF_BALL,
 }
 
-const STREAM_COUNT := 15
+const STREAM_COUNT := 17
 
 var match_seed: int = 0
 var _streams: Array[RandomNumberGenerator] = []

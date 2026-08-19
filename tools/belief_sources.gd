@@ -25,6 +25,10 @@ const SOURCE_DIRS: PackedStringArray = [
 const SOURCE_FILES: PackedStringArray = [
 	"sim/core/reach.gd", "sim/core/strike_window.gd", "sim/core/pressure.gd",
 	"sim/match/decisions.gd",
+	# where a player runs for a ball, moved out of decisions.gd by 6.1.1. Every
+	# fitting scenario's receiver uses it, so it moves the fit — and it would have
+	# been invisible to this fingerprint if the move had not been recorded here.
+	"sim/ai/pursuit.gd",
 ]
 
 const CONFIG_PREFIXES: PackedStringArray = ["ball.", "kick.", "loco.", "strike.",

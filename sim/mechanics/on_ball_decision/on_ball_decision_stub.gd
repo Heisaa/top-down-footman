@@ -108,7 +108,7 @@ func _carry_target(ctx: SimContext, p: PlayerState, dir: float) -> Vector3:
 	return Pitch.clamp_to_pitch(p.pos + run * 12.0, 2.0)
 
 func _head_for_ball(ctx: SimContext, p: PlayerState) -> void:
-	p.move_target = Decisions.chase_point(ctx, p, 1.2)
+	p.move_target = Pursuit.chase_point(ctx, p, 1.2)
 	p.move_speed_frac = 1.0
 	# "adjusting your feet": line the stride up with the ball (3.4)
 	var t := Reach.time_to_point(p, p.move_target, ctx.cfg)
